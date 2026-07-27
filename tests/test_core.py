@@ -17,7 +17,32 @@ from reposhuttle.migration import (
     MigrationState,
     parse_repository_list,
 )
-from reposhuttle.web import LocalServer, require_json_boolean
+from reposhuttle.web import HTML_PATH, LocalServer, require_json_boolean
+
+
+class WebInterfaceContractTests(unittest.TestCase):
+    def test_local_ui_keeps_the_controls_required_by_its_script(self):
+        html = HTML_PATH.read_text(encoding="utf-8")
+
+        for element_id in (
+            "sourceToken",
+            "destinationToken",
+            "repositories",
+            "copyAll",
+            "saveTokens",
+            "dryRun",
+            "startButton",
+            "saveListButton",
+            "phase",
+            "bar",
+            "current",
+            "count",
+            "logs",
+        ):
+            self.assertIn(f'id="{element_id}"', html)
+
+        self.assertNotIn('src="http', html)
+        self.assertNotIn('href="http', html)
 
 
 class RepositoryListTests(unittest.TestCase):

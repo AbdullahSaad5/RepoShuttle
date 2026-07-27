@@ -11,6 +11,12 @@ All notable changes follow the principles of Keep a Changelog.
 - Modular Python package with separate migration, GitHub, Git, configuration,
   CLI, web, and UI asset modules
 
+### Changed
+
+- Redesigned the local migration console with a clearer account route,
+  numbered setup flow, repository counter, safety controls, migration pipeline,
+  responsive layout, and improved token and progress interactions
+
 ### Fixed
 
 - macOS Bash 3.2 crash when the launcher starts without forwarded arguments
