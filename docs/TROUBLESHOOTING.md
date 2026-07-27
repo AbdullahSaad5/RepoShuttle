@@ -1,0 +1,64 @@
+# Troubleshooting
+
+## A token is invalid or cannot access a repository
+
+Confirm the token belongs to the expected account, has not expired, and has
+access to every selected source repository. Organization-owned repositories are
+outside the initial personal-account scope of this tool.
+
+## GitHub returns 403 while creating a repository
+
+The destination token needs:
+
+- Repository access: All repositories
+- Administration: Read and write
+- Contents: Read and write
+- Workflows: Read and write
+
+Some organizations require administrator approval for fine-grained tokens.
+
+## A destination repository already exists
+
+The tool never overwrites it. Remove the name from `repositories.txt`, choose a
+different destination account, or manually inspect and remove an incomplete
+destination before retrying.
+
+## Workflow files are rejected
+
+Give the destination fine-grained token Workflows read/write permission. For a
+classic token, add the `workflow` scope.
+
+## Git LFS fails
+
+Run:
+
+```bash
+git lfs install
+git lfs version
+```
+
+Confirm the destination account has sufficient LFS storage and bandwidth.
+
+## The browser does not open
+
+The terminal prints the local URL. Copy it into a browser. You can also run:
+
+```bash
+python3 reposhuttle.py --ui --no-browser --port 8765
+```
+
+Then open `http://127.0.0.1:8765`.
+
+## Windows cannot find a newly installed command
+
+Close the launcher and run it again. If Windows still cannot find Python, Git,
+or Git LFS, restart Windows so the updated PATH is applied.
+
+## macOS blocks the launcher
+
+Right-click `Run RepoShuttle.command`, choose **Open**, and confirm. You can also
+launch it from Terminal:
+
+```bash
+./copy-github-repos.sh
+```

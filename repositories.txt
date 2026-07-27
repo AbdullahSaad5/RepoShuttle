@@ -1,0 +1,8 @@
+# Add one source repository name per line.
+# Blank lines and comments are ignored.
+#
+# Examples:
+# project-one
+# project-two
+# SourceUsername/project-three
+# https://github.com/SourceUsername/project-four

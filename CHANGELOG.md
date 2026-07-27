@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes follow the principles of Keep a Changelog.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-07-27
+
+### Added
+
+- Local browser UI with progress, logs, dry-run mode, and token status
+- Complete branch, tag, commit-history, and Git LFS copying
+- Source/destination token account detection
+- Repository-list parsing with comments, URLs, and deduplication
+- Destination conflict preflight and post-copy ref verification
+- Cross-platform macOS/Linux Bash launcher
+- Windows PowerShell and double-click launchers
+- Automatic Python, Git, and Git LFS installation
+- CLI automation mode
+- Security, architecture, troubleshooting, and contribution documentation
+- Windows, macOS, and Linux continuous integration
