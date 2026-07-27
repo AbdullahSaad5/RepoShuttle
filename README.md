@@ -164,31 +164,31 @@ folder. When installed as a Python package, configuration is stored per user:
 Run against `repositories.txt`:
 
 ```bash
-python3 reposhuttle.py --cli
+python3 -m reposhuttle --cli
 ```
 
 Use another file:
 
 ```bash
-python3 reposhuttle.py --cli --file other-repositories.txt
+python3 -m reposhuttle --cli --file other-repositories.txt
 ```
 
 Copy every repository accessible to the source token:
 
 ```bash
-python3 reposhuttle.py --cli --all
+python3 -m reposhuttle --cli --all
 ```
 
 Preflight without creating anything:
 
 ```bash
-python3 reposhuttle.py --cli --dry-run
+python3 -m reposhuttle --cli --dry-run
 ```
 
 Start the UI without automatically opening a browser:
 
 ```bash
-python3 reposhuttle.py --ui --no-browser --port 8765
+python3 -m reposhuttle --ui --no-browser --port 8765
 ```
 
 Install dependencies without starting the tool:
@@ -265,8 +265,7 @@ Report security problems privately according to [SECURITY.md](SECURITY.md).
 Requirements: Python 3.10+.
 
 ```bash
-python3 -m unittest discover -s tests
-python3 -m compileall -q reposhuttle.py tests
+python3 scripts/check.py
 ```
 
 No dependency installation is needed for tests. The GitHub Actions workflow

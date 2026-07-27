@@ -8,18 +8,16 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from reposhuttle import (
-    AppState,
-    CommandRunner,
-    ConfigStore,
-    CopierError,
-    CopierHTTPServer,
+from reposhuttle.config import ConfigStore
+from reposhuttle.errors import CopierError, ValidationError
+from reposhuttle.git import GitRunner
+from reposhuttle.migration import (
     CopyRequest,
     MigrationService,
-    ValidationError,
+    MigrationState,
     parse_repository_list,
-    require_json_boolean,
 )
+from reposhuttle.web import LocalServer, require_json_boolean
 
 
 class RepositoryListTests(unittest.TestCase):
@@ -58,7 +56,7 @@ class ConfigStoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             with mock.patch(
-                "reposhuttle.default_config_root",
+                "reposhuttle.config.default_config_root",
                 return_value=root,
             ):
                 store = ConfigStore()
@@ -93,16 +91,18 @@ class CommandRunnerTests(unittest.TestCase):
     def test_token_is_passed_only_through_environment(self):
         completed = mock.Mock(returncode=0, stdout="")
         logs = []
-        runner = CommandRunner(logs.append)
+        runner = GitRunner(logs.append)
 
         with mock.patch("subprocess.run", return_value=completed) as run:
-            runner.git(["fetch", "--all"], token="top-secret-token")
+            runner.run(["fetch", "--all"], token="top-secret-token")
 
         command = run.call_args.args[0]
         environment = run.call_args.kwargs["env"]
         self.assertNotIn("top-secret-token", " ".join(command))
         self.assertNotIn("top-secret-token", "\n".join(logs))
-        self.assertEqual(environment["GITHUB_COPIER_TOKEN"], "top-secret-token")
+        self.assertEqual(
+            environment["REPOSHUTTLE_GITHUB_TOKEN"], "top-secret-token"
+        )
 
 
 class MigrationServiceTests(unittest.TestCase):
@@ -120,26 +120,24 @@ class MigrationServiceTests(unittest.TestCase):
         destination_api.repository_exists.return_value = False
 
         runner = mock.Mock()
-        runner.git.return_value = mock.Mock(returncode=1, stdout="")
-        state = AppState()
-        service = MigrationService(state)
-        service.runner = runner
-
-        with mock.patch(
-            "reposhuttle.GitHubAPI",
-            side_effect=[source_api, destination_api],
-        ):
-            service.execute(
-                CopyRequest(
-                    "source-token",
-                    "destination-token",
-                    "empty-project",
-                )
+        runner.run.return_value = mock.Mock(returncode=1, stdout="")
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=runner,
+        )
+        service.execute(
+            CopyRequest(
+                "source-token",
+                "destination-token",
+                "empty-project",
             )
+        )
 
         self.assertEqual(state.snapshot()["phase"], "complete")
         destination_api.create_repository.assert_called_once()
-        commands = [call.args[0] for call in runner.git.call_args_list]
+        commands = [call.args[0] for call in runner.run.call_args_list]
         self.assertNotIn(
             [
                 "push",
@@ -163,25 +161,23 @@ class MigrationServiceTests(unittest.TestCase):
         destination_api.repository_exists.return_value = False
 
         runner = mock.Mock()
-        runner.git.side_effect = [
+        runner.run.side_effect = [
             mock.Mock(returncode=0, stdout=""),
             CopierError("source Git access denied"),
         ]
-        state = AppState()
-        service = MigrationService(state)
-        service.runner = runner
-
-        with mock.patch(
-            "reposhuttle.GitHubAPI",
-            side_effect=[source_api, destination_api],
-        ):
-            service.execute(
-                CopyRequest(
-                    "source-token",
-                    "destination-token",
-                    "project-one\nproject-two",
-                )
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=runner,
+        )
+        service.execute(
+            CopyRequest(
+                "source-token",
+                "destination-token",
+                "project-one\nproject-two",
             )
+        )
 
         self.assertEqual(state.snapshot()["phase"], "failed")
         destination_api.create_repository.assert_not_called()
@@ -209,22 +205,18 @@ class MigrationServiceTests(unittest.TestCase):
             return mock.Mock(returncode=0, stdout="")
 
         runner = mock.Mock()
-        runner.git.side_effect = git_result
+        runner.run.side_effect = git_result
         chronology = mock.Mock()
-        chronology.attach_mock(runner.git, "git")
+        chronology.attach_mock(runner.run, "git")
         chronology.attach_mock(destination_api.create_repository, "create")
 
-        state = AppState()
-        service = MigrationService(state)
-        service.runner = runner
-
-        with mock.patch(
-            "reposhuttle.GitHubAPI",
-            side_effect=[source_api, destination_api],
-        ):
-            service.execute(
-                CopyRequest("source-token", "destination-token", "project")
-            )
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=runner,
+        )
+        service.execute(CopyRequest("source-token", "destination-token", "project"))
 
         events = chronology.mock_calls
         fetch_index = next(
@@ -263,26 +255,22 @@ class MigrationServiceTests(unittest.TestCase):
         destination_api.repository_exists.return_value = True
 
         runner = mock.Mock()
-        state = AppState()
-        service = MigrationService(state)
-        service.runner = runner
-
-        with mock.patch(
-            "reposhuttle.GitHubAPI",
-            side_effect=[source_api, destination_api],
-        ):
-            service.execute(
-                CopyRequest("source-token", "destination-token", "project")
-            )
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=runner,
+        )
+        service.execute(CopyRequest("source-token", "destination-token", "project"))
 
         self.assertEqual(state.snapshot()["phase"], "failed")
-        runner.git.assert_not_called()
+        runner.run.assert_not_called()
         destination_api.create_repository.assert_not_called()
 
 
-class AppStateTests(unittest.TestCase):
+class MigrationStateTests(unittest.TestCase):
     def test_public_snapshot_contains_progress_but_never_tokens(self):
-        state = AppState()
+        state = MigrationState()
         state.begin(total=3, source_owner="SourceUser", destination_owner="DestUser")
         state.log("Starting")
 
@@ -295,7 +283,7 @@ class AppStateTests(unittest.TestCase):
         self.assertNotIn("destination_token", snapshot)
 
     def test_reservation_prevents_a_second_job_during_token_validation(self):
-        state = AppState()
+        state = MigrationState()
         state.reserve()
 
         with self.assertRaisesRegex(RuntimeError, "already running"):
@@ -308,7 +296,9 @@ class LocalHTTPAPITests(unittest.TestCase):
             config = ConfigStore(Path(temporary_directory))
             config.save_tokens("source-secret", "destination-secret")
             try:
-                server = CopierHTTPServer(("127.0.0.1", 0), config, AppState())
+                server = LocalServer(
+                    ("127.0.0.1", 0), config, MigrationState()
+                )
             except PermissionError:
                 self.skipTest("the execution sandbox blocks localhost sockets")
             thread = threading.Thread(target=server.serve_forever, daemon=True)

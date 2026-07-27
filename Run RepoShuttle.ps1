@@ -9,6 +9,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ScriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $ScriptDirectory
 
 if ($Help) {
     Write-Host @"
@@ -149,7 +150,6 @@ if ($InstallOnly) {
     exit 0
 }
 
-$application = Join-Path $ScriptDirectory "reposhuttle.py"
-$arguments = @($python.Prefix) + @($application, "--ui") + @($ForwardArguments)
+$arguments = @($python.Prefix) + @("-m", "reposhuttle", "--ui") + @($ForwardArguments)
 & $python.Command @arguments
 exit $LASTEXITCODE

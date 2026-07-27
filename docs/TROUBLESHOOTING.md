@@ -44,7 +44,7 @@ Confirm the destination account has sufficient LFS storage and bandwidth.
 The terminal prints the local URL. Copy it into a browser. You can also run:
 
 ```bash
-python3 reposhuttle.py --ui --no-browser --port 8765
+python3 -m reposhuttle --ui --no-browser --port 8765
 ```
 
 Then open `http://127.0.0.1:8765`.

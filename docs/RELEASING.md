@@ -8,7 +8,8 @@ This checklist is for RepoShuttle maintainers.
 2. Choose a semantic version based on user-visible impact.
 3. Move relevant entries from `Unreleased` in `CHANGELOG.md` into a dated
    version section.
-4. Update `VERSION` in `reposhuttle.py` and `version` in `pyproject.toml`.
+4. Update `VERSION` in `reposhuttle/__init__.py` and `version` in
+   `pyproject.toml`.
 5. Check that documentation and `.env.example` match current behavior.
 
 ## 2. Validate
@@ -16,10 +17,7 @@ This checklist is for RepoShuttle maintainers.
 Run:
 
 ```bash
-python3 -m compileall -q reposhuttle.py tests
-python3 -m unittest discover -s tests -v
-python3 reposhuttle.py --help
-./copy-github-repos.sh --help
+python3 scripts/check.py
 ```
 
 Push the release-preparation pull request and require the complete Windows,

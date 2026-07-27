@@ -48,15 +48,14 @@ library.
 ```bash
 git clone https://github.com/YOUR-USERNAME/RepoShuttle.git
 cd RepoShuttle
-python3 -m unittest discover -s tests -v
-python3 -m compileall -q reposhuttle.py tests
+python3 scripts/check.py
 ```
 
 Git and Git LFS are needed to launch the application. Preview the local UI
 without automatically opening a browser:
 
 ```bash
-python3 reposhuttle.py --ui --no-browser
+python3 -m reposhuttle --ui --no-browser
 ```
 
 Tests must not contact GitHub, use live credentials, or mutate real
@@ -80,13 +79,10 @@ repositories. Use temporary local Git repositories and fake API clients.
 
 ## Required checks
 
-Run these before requesting review:
+Run the same portable check used by CI before requesting review:
 
 ```bash
-python3 -m compileall -q reposhuttle.py tests
-python3 -m unittest discover -s tests -v
-python3 reposhuttle.py --help
-./copy-github-repos.sh --help
+python3 scripts/check.py
 ```
 
 On Windows, also run:

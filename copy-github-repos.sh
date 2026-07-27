@@ -9,6 +9,7 @@ SCRIPT_DIR=$(
   CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
     pwd
 )
+cd "$SCRIPT_DIR"
 
 ASSUME_YES=false
 INSTALL_ONLY=false
@@ -44,7 +45,7 @@ Options:
   --install-only  Install/check dependencies without starting the UI
   --help, -h      Show this help
 
-All other options are forwarded to reposhuttle.py.
+All other options are forwarded to RepoShuttle.
 EOF
   exit 0
 fi
@@ -95,7 +96,7 @@ install_macos_dependencies() {
     refresh_homebrew_path
   fi
   say "Installing Python, Git, and Git LFS with Homebrew"
-  brew install python git git-lfs
+  HOMEBREW_NO_ASK=1 brew install python git git-lfs
 }
 
 install_linux_dependencies() {
@@ -189,7 +190,10 @@ if [[ "$INSTALL_ONLY" == true ]]; then
   exit 0
 fi
 
-exec "$(python_command)" \
-  "$SCRIPT_DIR/reposhuttle.py" \
-  --ui \
-  "${FORWARD_ARGS[@]}"
+if ((${#FORWARD_ARGS[@]})); then
+  exec "$(python_command)" \
+    -m reposhuttle --ui \
+    "${FORWARD_ARGS[@]}"
+else
+  exec "$(python_command)" -m reposhuttle --ui
+fi

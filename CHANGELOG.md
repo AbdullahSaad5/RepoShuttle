@@ -8,6 +8,13 @@ All notable changes follow the principles of Keep a Changelog.
 
 - Contributor workflow, pull request checklist, issue routing, governance,
   support, code ownership, and maintainer release process
+- Modular Python package with separate migration, GitHub, Git, configuration,
+  CLI, web, and UI asset modules
+
+### Fixed
+
+- macOS Bash 3.2 crash when the launcher starts without forwarded arguments
+- Homebrew dependency installation now uses its supported no-ask mode
 
 ## [1.0.1] - 2026-07-27
 

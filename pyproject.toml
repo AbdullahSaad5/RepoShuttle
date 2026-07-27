@@ -12,7 +12,6 @@ keywords = ["github", "git", "migration", "mirror", "repository"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
-  "License :: OSI Approved :: MIT License",
   "Operating System :: MacOS",
   "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX :: Linux",
@@ -22,11 +21,14 @@ classifiers = [
 dependencies = []
 
 [project.scripts]
-reposhuttle = "reposhuttle:main"
+reposhuttle = "reposhuttle.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-py-modules = ["reposhuttle"]
+[tool.setuptools.packages.find]
+include = ["reposhuttle*"]
+
+[tool.setuptools.package-data]
+reposhuttle = ["assets/*.html"]

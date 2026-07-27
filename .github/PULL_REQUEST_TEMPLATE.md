@@ -18,8 +18,7 @@
 
 - [ ] The change is focused and matches the linked issue or stated problem.
 - [ ] I added or updated tests for behavior changes.
-- [ ] `python3 -m unittest discover -s tests -v` passes.
-- [ ] `python3 -m compileall -q reposhuttle.py tests` passes.
+- [ ] `python3 scripts/check.py` passes.
 - [ ] I updated relevant documentation and `CHANGELOG.md`.
 - [ ] I preserved cross-platform behavior and the no-overwrite guarantee.
 - [ ] I included no tokens, `.env`, private repository data, or sensitive logs.

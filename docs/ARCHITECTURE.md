@@ -1,45 +1,53 @@
 # Architecture
 
-## Goals
+RepoShuttle keeps a small command interface while separating external adapters,
+migration policy, configuration, and presentation.
 
-The tool must copy Git data exactly, avoid GitHub fork/transfer semantics, keep
-tokens local, refuse destination overwrites, and behave consistently on
-Windows, macOS, and Linux.
-
-## Components
-
-### Platform launchers
-
-- `copy-github-repos.sh` detects macOS/Linux package managers, installs missing
-  dependencies, and launches Python.
-- `Run RepoShuttle.ps1` performs the same role on Windows with WinGet or
-  Chocolatey.
-- `.command` and `.cmd` files provide double-click entry points.
-
-### Application core
-
-`reposhuttle.py` is intentionally a single standard-library module. It
-contains:
-
-- configuration and repository-list parsing;
-- a minimal GitHub REST client;
-- a safe Git command runner;
-- migration orchestration;
-- thread-safe progress state;
-- a localhost HTTP server; and
-- embedded HTML/CSS/JavaScript UI.
-
-Keeping the UI embedded makes release archives self-contained and removes
-frontend build tooling and supply-chain dependencies.
-
-### Migration sequence
+## Project layout
 
 ```text
-Validate tokens
+reposhuttle/
+├── __main__.py          python -m reposhuttle entry point
+├── cli.py               CLI argument and process lifecycle
+├── config.py            portable token and repository-list persistence
+├── errors.py            user-facing error types
+├── git.py               credential-safe Git adapter and dependency checks
+├── github.py            GitHub REST adapter
+├── migration.py         selection, preflight, copy, progress, verification
+├── web.py               localhost HTTP interface
+└── assets/index.html    dependency-free local UI
+tests/
+├── test_core.py         behavior at public module interfaces
+├── test_git_integration.py
+└── test_launcher.sh     macOS Bash 3.2/no-argument regression
+scripts/check.py          one portable contributor/CI check
+```
+
+Platform launchers install missing dependencies and invoke
+`python -m reposhuttle`. The Python package has no third-party runtime
+dependencies.
+
+## Deep modules and seams
+
+`MigrationService.execute(CopyRequest)` is the main interface. It hides account
+validation, repository selection, all-repository preflight, temporary mirrors,
+LFS transfer, destination creation, metadata updates, and ref verification.
+
+Two true external seams sit behind it:
+
+- `GitHubClient` adapts GitHub's REST interface.
+- `GitRunner` adapts local Git while keeping credentials in a subprocess
+  environment rather than arguments or remotes.
+
+Tests replace these adapters with mocks and verify observable migration state.
+The web and CLI modules call the same migration interface.
+
+## Migration sequence
+
+```text
+Validate tokens and detect both accounts
     ↓
-Detect source and destination accounts
-    ↓
-Parse/list repositories
+Parse or list repositories
     ↓
 Preflight every source and destination
     ↓
@@ -54,21 +62,20 @@ Set metadata/default branch
 Compare every branch/tag object ID
 ```
 
-## Security boundaries
+## Security model
 
-The HTTP server accepts connections only from `127.0.0.1`. A random request key
-is embedded into the initially served HTML and required in a custom header for
-every JSON request. Cross-origin pages cannot read that key, and the custom
-header triggers browser preflight protections.
+The HTTP server binds only to `127.0.0.1`. A random per-process request key is
+embedded in the initial HTML and required for every JSON request. The UI has a
+restrictive Content Security Policy and loads no remote resources.
 
-Saved tokens are never serialized into configuration responses. Git receives a
-token through `GITHUB_COPIER_TOKEN`, read by a credential-helper shell function
-whose command text contains no credential.
+Saved tokens are never serialized to the browser. `GitRunner` exposes tokens to
+Git only through `REPOSHUTTLE_GITHUB_TOKEN`, read by a temporary credential
+helper whose command text contains no credential.
 
 ## Failure model
 
-Preflight detects all known source-access and destination-name problems before
-the first repository is created. A network failure after creation can leave a
-partial destination repository. The tool deliberately does not auto-delete it:
-automatic deletion would require broader token permissions and could hide
-important failure evidence.
+Preflight detects known source-access and destination-name problems before the
+first destination is created. A network failure after creation can leave a
+partial destination. RepoShuttle deliberately does not auto-delete it:
+automatic deletion would need broader permissions and could hide useful failure
+evidence.

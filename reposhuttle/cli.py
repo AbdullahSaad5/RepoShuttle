@@ -1,0 +1,70 @@
+"""RepoShuttle command-line interface."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import VERSION
+from .config import ConfigStore
+from .errors import CopierError
+from .git import require_dependencies
+from .migration import CopyRequest, MigrationService, MigrationState
+from .web import run_ui
+
+
+def run_cli(arguments: argparse.Namespace) -> int:
+    require_dependencies()
+    config = ConfigStore()
+    source_token, destination_token = config.load_tokens()
+    if not source_token or not destination_token:
+        raise CopierError("add both tokens to .env before using CLI mode")
+    repository_text = ""
+    if not arguments.all:
+        repository_file = Path(arguments.file or config.repository_path)
+        repository_text = repository_file.read_text(encoding="utf-8")
+    state = MigrationState()
+    MigrationService(state).execute(
+        CopyRequest(
+            source_token,
+            destination_token,
+            repository_text,
+            copy_all=arguments.all,
+            dry_run=arguments.dry_run,
+        )
+    )
+    snapshot = state.snapshot()
+    for line in snapshot["logs"]:
+        print(line)
+    return 1 if snapshot["error"] else 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Copy complete GitHub repositories between accounts without "
+            "forks or transfers."
+        )
+    )
+    parser.add_argument("--version", action="version", version=VERSION)
+    parser.add_argument("--ui", action="store_true", help="launch the local web UI")
+    parser.add_argument("--cli", action="store_true", help="run without the UI")
+    parser.add_argument("--port", type=int, default=0, help="UI port; 0 chooses one")
+    parser.add_argument("--no-browser", action="store_true", help="do not open browser")
+    parser.add_argument("--file", help="repository-list file for CLI mode")
+    parser.add_argument("--all", action="store_true", help="copy all source repositories")
+    parser.add_argument("--dry-run", action="store_true", help="preflight without copying")
+    return parser
+
+
+def main() -> int:
+    arguments = build_parser().parse_args()
+    try:
+        if arguments.cli:
+            return run_cli(arguments)
+        run_ui(arguments.port, not arguments.no_browser)
+        return 0
+    except CopierError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
