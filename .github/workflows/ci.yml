@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -16,21 +17,21 @@ jobs:
         python-version: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       - name: Compile
-        run: python -m compileall -q github_repo_copier.py tests
+        run: python -m compileall -q reposhuttle.py tests
       - name: Test
         run: python -m unittest discover -s tests
       - name: Validate Windows launcher
         if: runner.os == 'Windows'
         shell: powershell
-        run: .\Run Repo Copier.ps1 -Help
+        run: '& ".\Run RepoShuttle.ps1" -Help'
       - name: Verify Unix launcher permissions
         if: runner.os != 'Windows'
         run: |
           test -x copy-github-repos.sh
-          test -x "Run Repo Copier.command"
+          test -x "Run RepoShuttle.command"
           ./copy-github-repos.sh --help

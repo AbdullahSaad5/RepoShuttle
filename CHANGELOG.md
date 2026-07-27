@@ -4,6 +4,13 @@ All notable changes follow the principles of Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-07-27
+
+### Fixed
+
+- Updated CI checks to use the RepoShuttle filenames after the project rename
+- Upgraded GitHub Actions to their Node.js 24-compatible major versions
+
 ## [1.0.0] - 2026-07-27
 
 ### Added

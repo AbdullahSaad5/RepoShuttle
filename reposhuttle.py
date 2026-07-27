@@ -31,7 +31,7 @@ from typing import Any, Callable
 
 
 APP_NAME = "RepoShuttle"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 ROOT = Path(__file__).resolve().parent
 GITHUB_API = "https://api.github.com"
 REPOSITORY_NAME = re.compile(r"^[A-Za-z0-9._-]+$")

@@ -1,5 +1,9 @@
 # RepoShuttle
 
+[![CI](https://github.com/AbdullahSaad5/RepoShuttle/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdullahSaad5/RepoShuttle/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AbdullahSaad5/RepoShuttle)](https://github.com/AbdullahSaad5/RepoShuttle/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Copy complete GitHub repositories between accounts—without forks, transfers,
 or lost history.**
 

@@ -1,6 +1,6 @@
 [project]
 name = "reposhuttle"
-version = "1.0.0"
+version = "1.0.1"
 description = "Copy complete Git histories between GitHub accounts without forks or transfers"
 readme = "README.md"
 requires-python = ">=3.10"
