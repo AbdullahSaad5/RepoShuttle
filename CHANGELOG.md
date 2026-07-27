@@ -10,6 +10,9 @@ All notable changes follow the principles of Keep a Changelog.
   support, code ownership, and maintainer release process
 - Modular Python package with separate migration, GitHub, Git, configuration,
   CLI, web, and UI asset modules
+- Selectable working folders for temporary repository mirrors
+- Optional local ZIP archives containing bare Git mirrors and fetched LFS
+  objects
 
 ### Changed
 

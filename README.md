@@ -13,7 +13,8 @@ transferring or deleting the source repository.
 
 The application provides a polished local web UI, a CLI for automation, secure
 token handling, automatic dependency installation, Git LFS support, destination
-conflict checks, and branch/tag verification.
+conflict checks, branch/tag verification, selectable working storage, and
+optional local ZIP archives.
 
 > The UI is served only from `127.0.0.1`. No hosted service, analytics,
 > telemetry, external JavaScript, or third-party Python package is used.
@@ -28,6 +29,8 @@ conflict checks, and branch/tag verification.
 - Supports a repository list file, direct CLI input, or all accessible repos
 - Refuses to overwrite an existing destination repository
 - Verifies every destination branch and tag after copying
+- Lets you choose the folder used for temporary repository mirrors
+- Can keep all copied bare mirrors and fetched LFS objects in one local ZIP
 - Keeps tokens out of command arguments, Git remotes, logs, and browser output
 - Works on Windows, macOS, and major Linux distributions
 - Uses Python's standard library only
@@ -118,11 +121,17 @@ See [Token permissions](docs/TOKEN_PERMISSIONS.md) for details.
    - **Copy every accessible source repository**
    - **Save tokens to local `.env`**
    - **Preflight only**
+   - **Keep a local ZIP archive**
+   - **Working folder** (type a path or use **Browse…**)
 4. Select **Validate & start**.
 5. Follow cloning, LFS transfer, pushing, and verification in the live log.
 
 The UI never returns saved token values to the browser. Password fields are
-cleared after the job begins.
+cleared after the job begins. When a working folder is selected, RepoShuttle
+creates its temporary bare clones there and removes them after the run. If the
+ZIP option is enabled, one timestamped `reposhuttle-*.zip` remains in that
+folder. The archive contains restorable bare mirrors, including fetched Git LFS
+objects.
 
 ## Repository list file
 
@@ -185,6 +194,18 @@ Preflight without creating anything:
 python3 -m reposhuttle --cli --dry-run
 ```
 
+Use a specific working folder and retain a local archive:
+
+```bash
+python3 -m reposhuttle --cli \
+  --working-directory "/path/to/RepoShuttle Backups" \
+  --keep-local-zip
+```
+
+`--keep-local-zip` requires `--working-directory`. Supplying only
+`--working-directory` places temporary clones there but still removes them when
+the run finishes.
+
 Start the UI without automatically opening a browser:
 
 ```bash
@@ -244,7 +265,8 @@ through a normal Git clone and therefore cannot be copied.
 - Git receives tokens through a temporary environment-backed credential helper.
 - Logs and API responses never contain token values.
 - Existing destination repositories cause the entire preflight to stop.
-- Temporary bare clones are deleted after each job.
+- Temporary bare clones are deleted after each job; an explicitly requested
+  ZIP archive is published only after the full run succeeds.
 
 See [SECURITY.md](SECURITY.md) for reporting vulnerabilities and the full trust
 model.

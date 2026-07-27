@@ -32,6 +32,8 @@ def run_cli(arguments: argparse.Namespace) -> int:
             repository_text,
             copy_all=arguments.all,
             dry_run=arguments.dry_run,
+            keep_local_zip=arguments.keep_local_zip,
+            working_directory=arguments.working_directory,
         )
     )
     snapshot = state.snapshot()
@@ -55,6 +57,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--file", help="repository-list file for CLI mode")
     parser.add_argument("--all", action="store_true", help="copy all source repositories")
     parser.add_argument("--dry-run", action="store_true", help="preflight without copying")
+    parser.add_argument(
+        "--working-directory",
+        type=Path,
+        help="folder used for temporary clones and optional local archives",
+    )
+    parser.add_argument(
+        "--keep-local-zip",
+        action="store_true",
+        help="keep all copied bare mirrors in one ZIP archive",
+    )
     return parser
 
 

@@ -549,6 +549,29 @@
       background: var(--raised);
     }
 
+    .safety-option.wide { grid-column: 1 / -1; }
+
+    .storage-controls {
+      margin-top: 10px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--raised);
+    }
+
+    .folder-picker {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .folder-picker input[type="text"] { padding-right: 11px; }
+
+    .folder-picker .button {
+      min-height: 43px;
+      padding: 9px 13px;
+    }
+
     .action-bar {
       display: flex;
       align-items: center;
@@ -829,6 +852,8 @@
       .route-arrow::before { top: 0; left: -2px; }
       .route-arrow::after { top: auto; right: auto; bottom: 0; left: -3px; transform: rotate(135deg); }
       .safety-grid { grid-template-columns: 1fr; }
+      .safety-option.wide { grid-column: auto; }
+      .folder-picker { grid-template-columns: 1fr; }
       .action-bar { align-items: stretch; flex-direction: column; margin: 0 -17px; padding: 17px; }
       .actions { display: grid; grid-template-columns: 1fr 1fr; }
       .button { padding: 10px 12px; }
@@ -949,8 +974,8 @@
           <div>
             <div class="section-heading">
               <div>
-                <h2>Set safety preferences</h2>
-                <p class="section-description">Run a preflight first if you want to validate access and conflicts without creating anything.</p>
+                <h2>Choose storage and safety preferences</h2>
+                <p class="section-description">Choose where temporary clones are created, and optionally preserve a complete local ZIP after the copy.</p>
               </div>
             </div>
 
@@ -974,6 +999,28 @@
                   <input id="dryRun" type="checkbox" aria-label="Run preflight only">
                   <span class="switch-track" aria-hidden="true"></span>
                 </label>
+              </div>
+              <div class="safety-option wide">
+                <span>
+                  <span class="option-title">Keep a local ZIP archive</span>
+                  <span class="option-help">Store all bare Git mirrors and fetched LFS objects in one ZIP.</span>
+                </span>
+                <label class="switch">
+                  <input id="keepLocalZip" type="checkbox" aria-label="Keep a local ZIP archive">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="storage-controls">
+              <label class="field-label" for="workingDirectory">Working folder</label>
+              <div class="folder-picker">
+                <input id="workingDirectory" type="text" autocomplete="off" placeholder="System temporary folder">
+                <button id="browseDirectoryButton" class="button secondary" type="button">Browse…</button>
+              </div>
+              <div class="input-hint">
+                <span>Temporary clones are cleaned up after the run.</span>
+                <span>A folder is required to keep a ZIP.</span>
               </div>
             </div>
           </div>
@@ -1042,6 +1089,7 @@
     const key = document.querySelector('meta[name="copier-key"]').content;
     const $ = id => document.getElementById(id);
     const headers = {'Content-Type': 'application/json', 'X-Copier-Key': key};
+    let suggestedWorkingDirectory = '';
     const stages = [
       $('stagePreflight'),
       $('stageClone'),
@@ -1099,6 +1147,7 @@
         preflight: 0,
         cloning: 1,
         'fetching-lfs': 1,
+        archiving: 2,
         creating: 2,
         pushing: 2,
         'pushing-lfs': 2,
@@ -1126,6 +1175,7 @@
       $('repositories').value = data.repository_text || '';
       $('sourceConfigured').textContent = data.source_token_configured ? 'Using token from .env' : '';
       $('destinationConfigured').textContent = data.destination_token_configured ? 'Using token from .env' : '';
+      suggestedWorkingDirectory = data.suggested_working_directory || '';
       updateRepositoryCount();
       if (!data.dependencies.git || !data.dependencies.git_lfs) {
         showError('Dependencies are missing. Close this window and run the platform launcher again.');
@@ -1135,6 +1185,11 @@
     async function start() {
       clearError();
       $('startButton').disabled = true;
+      if ($('keepLocalZip').checked && !$('workingDirectory').value.trim()) {
+        showError('Choose a working folder to keep a local ZIP archive.');
+        $('startButton').disabled = false;
+        return;
+      }
       try {
         await api('/api/start', {
           method: 'POST',
@@ -1144,7 +1199,9 @@
             repository_text: $('repositories').value,
             copy_all: $('copyAll').checked,
             save_tokens: $('saveTokens').checked,
-            dry_run: $('dryRun').checked
+            dry_run: $('dryRun').checked,
+            keep_local_zip: $('keepLocalZip').checked,
+            working_directory: $('workingDirectory').value.trim()
           })
         });
         $('sourceToken').value = '';
@@ -1152,6 +1209,35 @@
       } catch (error) {
         showError(error.message);
         $('startButton').disabled = false;
+      }
+    }
+
+    async function browseDirectory() {
+      clearError();
+      const button = $('browseDirectoryButton');
+      button.disabled = true;
+      button.textContent = 'Choosing…';
+      try {
+        const data = await api('/api/select-directory', {
+          method: 'POST',
+          body: '{}'
+        });
+        if (data.path) $('workingDirectory').value = data.path;
+      } catch (error) {
+        showError(error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Browse…';
+      }
+    }
+
+    function updateLocalZip() {
+      if (
+        $('keepLocalZip').checked &&
+        !$('workingDirectory').value.trim() &&
+        suggestedWorkingDirectory
+      ) {
+        $('workingDirectory').value = suggestedWorkingDirectory;
       }
     }
 
@@ -1202,6 +1288,8 @@
     $('repositories').addEventListener('input', updateRepositoryCount);
     $('copyAll').addEventListener('change', updateRepositoryCount);
     $('dryRun').addEventListener('change', updateStartLabel);
+    $('keepLocalZip').addEventListener('change', updateLocalZip);
+    $('browseDirectoryButton').addEventListener('click', browseDirectory);
     $('startButton').addEventListener('click', start);
     $('saveListButton').addEventListener('click', saveList);
 

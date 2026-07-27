@@ -21,14 +21,18 @@ RepoShuttle is a local administration tool:
 - Saved tokens live in `.env` and are never returned to the UI.
 - Git credentials are passed via an environment-backed helper.
 - Tokens are not placed in subprocess arguments or Git remotes.
-- Temporary Git mirrors are deleted after the job.
+- Temporary Git mirrors are deleted after the job. If the user explicitly
+  enables local ZIP retention, the selected working folder keeps an archive
+  containing those mirrors and their LFS objects.
 
 Users still trust:
 
 - their local operating system account;
 - Python, Git, Git LFS, and the selected package manager;
 - GitHub and the HTTPS certificate trust store; and
-- anyone with permission to read their local `.env`.
+- anyone with permission to read their local `.env`; and
+- anyone with permission to read a selected working folder or retained ZIP
+  archive, which can contain the complete contents of private repositories.
 
 ## Supported versions
 

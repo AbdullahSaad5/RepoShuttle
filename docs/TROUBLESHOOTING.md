@@ -39,6 +39,19 @@ git lfs version
 
 Confirm the destination account has sufficient LFS storage and bandwidth.
 
+## A working folder or ZIP archive fails
+
+Choose a folder that exists on a writable local or external drive with enough
+free space for the bare Git mirrors, all fetched LFS objects, and (when enabled)
+the ZIP archive. RepoShuttle can create the final folder, but its parent must be
+writable.
+
+If **Browse…** cannot open a picker on Linux, enter the absolute path manually.
+The picker uses Zenity or KDialog when either is available.
+
+An archive is published only when the full migration succeeds. A failed run
+removes its temporary workspace and incomplete `.zip.partial` file.
+
 ## The browser does not open
 
 The terminal prints the local URL. Copy it into a browser. You can also run:

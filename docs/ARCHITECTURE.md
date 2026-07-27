@@ -11,6 +11,7 @@ reposhuttle/
 ├── cli.py               CLI argument and process lifecycle
 ├── config.py            portable token and repository-list persistence
 ├── errors.py            user-facing error types
+├── folders.py           native cross-platform working-folder picker
 ├── git.py               credential-safe Git adapter and dependency checks
 ├── github.py            GitHub REST adapter
 ├── migration.py         selection, preflight, copy, progress, verification
@@ -31,8 +32,9 @@ dependencies.
 ## Deep modules and seams
 
 `MigrationService.execute(CopyRequest)` is the main interface. It hides account
-validation, repository selection, all-repository preflight, temporary mirrors,
-LFS transfer, destination creation, metadata updates, and ref verification.
+validation, repository selection, all-repository preflight, selectable
+temporary-mirror storage, optional ZIP archival, LFS transfer, destination
+creation, metadata updates, and ref verification.
 
 Two true external seams sit behind it:
 
@@ -54,6 +56,8 @@ Preflight every source and destination
     ↓
 Bare clone → fetch all LFS objects
     ↓
+Optionally add the complete bare mirror to the run ZIP
+    ↓
 Create empty destination
     ↓
 Mirror push → push all LFS objects
@@ -61,6 +65,8 @@ Mirror push → push all LFS objects
 Set metadata/default branch
     ↓
 Compare every branch/tag object ID
+    ↓
+Atomically publish the ZIP and remove the temporary workspace
 ```
 
 ## Security model
