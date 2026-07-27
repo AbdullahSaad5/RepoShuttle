@@ -15,6 +15,7 @@ All notable changes follow the principles of Keep a Changelog.
 
 - macOS Bash 3.2 crash when the launcher starts without forwarded arguments
 - Homebrew dependency installation now uses its supported no-ask mode
+- macOS wrapper no longer waits for Return after RepoShuttle exits
 
 ## [1.0.1] - 2026-07-27
 

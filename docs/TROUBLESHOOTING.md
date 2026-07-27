@@ -62,3 +62,8 @@ launch it from Terminal:
 ```bash
 ./copy-github-repos.sh
 ```
+
+The terminal remains open while RepoShuttle's local server is running. After
+the server exits, the wrapper does not pause for keyboard input. If Terminal
+still shows `[Process completed]`, choose the desired behavior under **Terminal
+Settings → Profiles → Shell → When the shell exits**.

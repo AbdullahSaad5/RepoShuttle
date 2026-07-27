@@ -15,5 +15,4 @@ if (( status == 0 )); then
 else
   printf 'The tool stopped with an error. Review the message above.\n'
 fi
-read -r -p "Press Return to close this window..."
 exit "$status"

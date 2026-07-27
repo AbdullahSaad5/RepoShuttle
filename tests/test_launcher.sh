@@ -43,3 +43,8 @@ fi
 
 grep -F "python-invocation:" "$TEST_ROOT/output" >/dev/null
 grep -F " <--ui>" "$TEST_ROOT/output" >/dev/null
+
+if grep -F "read -r -p" "$PROJECT_ROOT/Run RepoShuttle.command" >/dev/null; then
+  printf 'macOS wrapper must not pause for Return after the process exits\n' >&2
+  exit 1
+fi
