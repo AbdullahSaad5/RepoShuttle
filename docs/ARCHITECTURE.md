@@ -19,7 +19,8 @@ reposhuttle/
 tests/
 ├── test_core.py         behavior at public module interfaces
 ├── test_git_integration.py
-└── test_launcher.sh     macOS Bash 3.2/no-argument regression
+├── test_launcher.sh     macOS Bash 3.2/no-argument regression
+└── test_macos_installer.sh missing-formula/no-ask regression
 scripts/check.py          one portable contributor/CI check
 ```
 

@@ -306,6 +306,14 @@ class LocalHTTPAPITests(unittest.TestCase):
             base_url = f"http://127.0.0.1:{server.server_address[1]}"
 
             try:
+                hostile = urllib.request.Request(
+                    f"{base_url}/",
+                    headers={"Host": "attacker.example"},
+                )
+                with self.assertRaises(urllib.error.HTTPError) as host_context:
+                    urllib.request.urlopen(hostile)
+                self.assertEqual(host_context.exception.code, 403)
+
                 with self.assertRaises(urllib.error.HTTPError) as context:
                     urllib.request.urlopen(f"{base_url}/api/config")
                 self.assertEqual(context.exception.code, 403)
@@ -338,6 +346,21 @@ class LocalHTTPAPITests(unittest.TestCase):
                 with self.assertRaises(urllib.error.HTTPError) as invalid_context:
                     urllib.request.urlopen(invalid_request)
                 self.assertEqual(invalid_context.exception.code, 400)
+
+                cross_origin = urllib.request.Request(
+                    f"{base_url}/api/repositories",
+                    data=b'{"repository_text":"project"}',
+                    method="POST",
+                    headers={
+                        "Content-Type": "application/json",
+                        "Host": f"127.0.0.1:{server.server_address[1]}",
+                        "Origin": "https://attacker.example",
+                        "X-Copier-Key": server.request_key,
+                    },
+                )
+                with self.assertRaises(urllib.error.HTTPError) as origin_context:
+                    urllib.request.urlopen(cross_origin)
+                self.assertEqual(origin_context.exception.code, 403)
             finally:
                 server.shutdown()
                 server.server_close()

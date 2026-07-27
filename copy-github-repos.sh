@@ -91,12 +91,23 @@ install_macos_dependencies() {
     command -v curl >/dev/null 2>&1 ||
       fail "curl is required to install Homebrew"
     say "Installing Homebrew from its official installer"
-    /bin/bash -c \
-      "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    if [[ "$ASSUME_YES" == true ]]; then
+      NONINTERACTIVE=1 /bin/bash -c \
+        "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    else
+      /bin/bash -c \
+        "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    fi
     refresh_homebrew_path
   fi
-  say "Installing Python, Git, and Git LFS with Homebrew"
-  HOMEBREW_NO_ASK=1 brew install python git git-lfs
+  local formulas=()
+  python_ready || formulas+=(python)
+  command -v git >/dev/null 2>&1 || formulas+=(git)
+  git lfs version >/dev/null 2>&1 || formulas+=(git-lfs)
+  if ((${#formulas[@]})); then
+    say "Installing missing dependencies with Homebrew: ${formulas[*]}"
+    HOMEBREW_NO_ASK=1 brew install "${formulas[@]}"
+  fi
 }
 
 install_linux_dependencies() {
@@ -160,16 +171,18 @@ dependencies_ready() {
 }
 
 if ! dependencies_ready; then
-  confirm_install
   case "${OSTYPE:-}" in
     darwin*)
+      command -v brew >/dev/null 2>&1 && confirm_install
       install_macos_dependencies
       ;;
     msys* | cygwin*)
+      confirm_install
       powershell.exe -NoProfile -ExecutionPolicy Bypass \
         -File "$SCRIPT_DIR/Run RepoShuttle.ps1" -InstallOnly -Yes
       ;;
     linux* | freebsd* | *)
+      confirm_install
       install_linux_dependencies
       ;;
   esac

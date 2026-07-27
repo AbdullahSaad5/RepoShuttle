@@ -66,6 +66,16 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
             self.headers.get("X-Copier-Key", ""), self.app.request_key
         )
 
+    def _local_host(self) -> bool:
+        host = self.headers.get("Host", "").partition(":")[0].casefold()
+        return host in {"127.0.0.1", "localhost"}
+
+    def _same_origin(self) -> bool:
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True
+        return origin == f"http://{self.headers.get('Host', '')}"
+
     def _read_json(self) -> dict[str, Any]:
         if self.headers.get("Content-Type", "").split(";", 1)[0] != "application/json":
             raise ValidationError("Content-Type must be application/json")
@@ -75,6 +85,9 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(length) or b"{}")
 
     def do_GET(self) -> None:
+        if not self._local_host():
+            self._send_json({"error": "invalid host"}, HTTPStatus.FORBIDDEN)
+            return
         if self.path == "/":
             body = (
                 HTML_PATH.read_text(encoding="utf-8")
@@ -106,6 +119,9 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:
+        if not self._local_host() or not self._same_origin():
+            self._send_json({"error": "invalid origin"}, HTTPStatus.FORBIDDEN)
+            return
         if not self._authorized():
             self._send_json({"error": "unauthorized"}, HTTPStatus.FORBIDDEN)
             return

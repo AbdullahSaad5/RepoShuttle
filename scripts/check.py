@@ -29,10 +29,8 @@ def main() -> int:
         stdout=subprocess.DEVNULL,
     )
     if os.name != "nt":
-        subprocess.run(
-            ["/bin/bash", "tests/test_launcher.sh"],
-            check=True,
-        )
+        for test in ("tests/test_launcher.sh", "tests/test_macos_installer.sh"):
+            subprocess.run(["/bin/bash", test], check=True)
     return 0
 
 
