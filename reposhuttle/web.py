@@ -14,6 +14,7 @@ from typing import Any
 from . import APP_NAME, VERSION
 from .config import ConfigStore
 from .errors import CopierError, ValidationError
+from .folders import select_working_directory
 from .git import dependency_status, require_dependencies
 from .migration import CopyRequest, MigrationService, MigrationState
 
@@ -110,6 +111,9 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
             payload.update(
                 repository_text=self.app.config.load_repository_text(),
                 dependencies=dependency_status(),
+                suggested_working_directory=str(
+                    Path.home() / "RepoShuttle Backups"
+                ),
                 version=VERSION,
             )
             self._send_json(payload)
@@ -127,6 +131,10 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
             return
         try:
             payload = self._read_json()
+            if self.path == "/api/select-directory":
+                selected = select_working_directory()
+                self._send_json({"path": str(selected) if selected else ""})
+                return
             if self.path == "/api/repositories":
                 self.app.config.save_repository_text(
                     str(payload.get("repository_text", ""))
@@ -150,6 +158,10 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
             copy_all = require_json_boolean(payload, "copy_all")
             save_tokens = require_json_boolean(payload, "save_tokens")
             dry_run = require_json_boolean(payload, "dry_run")
+            keep_local_zip = require_json_boolean(payload, "keep_local_zip")
+            working_directory_text = str(
+                payload.get("working_directory", "")
+            ).strip()
             if save_tokens:
                 self.app.config.save_tokens(source_token, destination_token)
             request = CopyRequest(
@@ -158,6 +170,10 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
                 repository_text,
                 copy_all,
                 dry_run,
+                keep_local_zip,
+                Path(working_directory_text).expanduser()
+                if working_directory_text
+                else None,
             )
             self.app.state.reserve()
             threading.Thread(

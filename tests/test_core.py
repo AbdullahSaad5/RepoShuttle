@@ -1,15 +1,18 @@
 import json
 import os
+import subprocess
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
+import zipfile
 from pathlib import Path
 from unittest import mock
 
 from reposhuttle.config import ConfigStore
 from reposhuttle.errors import CopierError, ValidationError
+from reposhuttle.folders import select_working_directory
 from reposhuttle.git import GitRunner
 from reposhuttle.migration import (
     CopyRequest,
@@ -17,7 +20,11 @@ from reposhuttle.migration import (
     MigrationState,
     parse_repository_list,
 )
-from reposhuttle.web import HTML_PATH, LocalServer, require_json_boolean
+from reposhuttle.web import (
+    HTML_PATH,
+    LocalServer,
+    require_json_boolean,
+)
 
 
 class WebInterfaceContractTests(unittest.TestCase):
@@ -31,6 +38,9 @@ class WebInterfaceContractTests(unittest.TestCase):
             "copyAll",
             "saveTokens",
             "dryRun",
+            "keepLocalZip",
+            "workingDirectory",
+            "browseDirectoryButton",
             "startButton",
             "saveListButton",
             "phase",
@@ -74,6 +84,24 @@ class JSONInputTests(unittest.TestCase):
     def test_rejects_string_that_looks_like_false(self):
         with self.assertRaisesRegex(ValidationError, "JSON boolean"):
             require_json_boolean({"copy_all": "false"}, "copy_all")
+
+
+class FolderPickerTests(unittest.TestCase):
+    def test_macos_picker_returns_a_resolved_selected_path(self):
+        completed = mock.Mock(returncode=0, stdout="/tmp/repo backups\n")
+
+        with (
+            mock.patch("reposhuttle.folders.platform.system", return_value="Darwin"),
+            mock.patch(
+                "reposhuttle.folders.subprocess.run",
+                return_value=completed,
+            ) as run,
+        ):
+            selected = select_working_directory()
+
+        self.assertEqual(selected, Path("/tmp/repo backups").resolve())
+        self.assertEqual(run.call_args.args[0][0], "osascript")
+        self.assertEqual(run.call_args.kwargs["stderr"], subprocess.PIPE)
 
 
 class ConfigStoreTests(unittest.TestCase):
@@ -131,6 +159,97 @@ class CommandRunnerTests(unittest.TestCase):
 
 
 class MigrationServiceTests(unittest.TestCase):
+    def test_chosen_working_directory_keeps_complete_mirrors_in_one_zip(self):
+        source_api = mock.Mock()
+        source_api.authenticated_user.return_value = "SourceUser"
+        source_api.repository.return_value = {
+            "name": "project",
+            "visibility": "private",
+            "default_branch": "main",
+            "archived": False,
+        }
+        destination_api = mock.Mock()
+        destination_api.authenticated_user.return_value = "DestinationUser"
+        destination_api.repository_exists.return_value = False
+
+        def git_result(arguments, **kwargs):
+            if arguments[0] == "clone":
+                mirror = Path(arguments[-1])
+                (mirror / "objects" / "pack").mkdir(parents=True)
+                (mirror / "objects" / "pack" / "copy.pack").write_bytes(b"history")
+                (mirror / "lfs" / "objects").mkdir(parents=True)
+                (mirror / "lfs" / "objects" / "asset").write_bytes(b"large file")
+            if arguments[0] == "show-ref":
+                return mock.Mock(returncode=0, stdout="")
+            if arguments[0] == "for-each-ref":
+                return mock.Mock(returncode=0, stdout="abc refs/heads/main\n")
+            if arguments[0] == "ls-remote" and "--refs" in arguments:
+                return mock.Mock(returncode=0, stdout="abc refs/heads/main\n")
+            return mock.Mock(returncode=0, stdout="")
+
+        runner = mock.Mock()
+        runner.run.side_effect = git_result
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=runner,
+        )
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            work_root = Path(temporary_directory)
+            service.execute(
+                CopyRequest(
+                    "source-token",
+                    "destination-token",
+                    "project",
+                    keep_local_zip=True,
+                    working_directory=work_root,
+                )
+            )
+
+            archives = list(work_root.glob("*.zip"))
+            self.assertEqual(len(archives), 1)
+            with zipfile.ZipFile(archives[0]) as archive:
+                self.assertIn(
+                    "project.git/objects/pack/copy.pack",
+                    archive.namelist(),
+                )
+                self.assertIn(
+                    "project.git/lfs/objects/asset",
+                    archive.namelist(),
+                )
+            self.assertFalse(list(work_root.glob("reposhuttle-work-*")))
+            self.assertFalse(list(work_root.glob("*.partial")))
+
+        snapshot = state.snapshot()
+        self.assertEqual(snapshot["phase"], "complete")
+        self.assertEqual(snapshot["archive_path"], str(archives[0].resolve()))
+
+    def test_local_zip_requires_a_working_directory(self):
+        source_api = mock.Mock()
+        source_api.authenticated_user.return_value = "SourceUser"
+        destination_api = mock.Mock()
+        destination_api.authenticated_user.return_value = "DestinationUser"
+
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=mock.Mock(),
+        )
+        service.execute(
+            CopyRequest(
+                "source-token",
+                "destination-token",
+                "project",
+                keep_local_zip=True,
+            )
+        )
+
+        self.assertEqual(state.snapshot()["phase"], "failed")
+        self.assertIn("working folder", state.snapshot()["error"])
+
     def test_empty_repository_is_created_without_attempting_an_invalid_push(self):
         source_api = mock.Mock()
         source_api.authenticated_user.return_value = "SourceUser"

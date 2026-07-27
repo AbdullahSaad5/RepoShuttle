@@ -6,8 +6,10 @@ import json
 import re
 import tempfile
 import threading
+import zipfile
 from dataclasses import dataclass
-from pathlib import Path
+from datetime import datetime
+from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
 from .errors import CopierError, ValidationError
@@ -61,6 +63,8 @@ class CopyRequest:
     repository_text: str
     copy_all: bool = False
     dry_run: bool = False
+    keep_local_zip: bool = False
+    working_directory: Path | None = None
 
 
 class MigrationState:
@@ -78,6 +82,7 @@ class MigrationState:
             "destination_owner": "",
             "logs": [],
             "error": "",
+            "archive_path": "",
         }
 
     def begin(self, total: int, source_owner: str, destination_owner: str) -> None:
@@ -94,6 +99,7 @@ class MigrationState:
                 destination_owner=destination_owner,
                 logs=[],
                 error="",
+                archive_path="",
             )
 
     def reserve(self) -> None:
@@ -110,6 +116,7 @@ class MigrationState:
                 destination_owner="",
                 logs=["Validating tokens and repository selection"],
                 error="",
+                archive_path="",
             )
 
     def log(self, message: str) -> None:
@@ -127,6 +134,10 @@ class MigrationState:
     def finish(self, phase: str = "complete") -> None:
         with self._lock:
             self._data.update(running=False, phase=phase, current="")
+
+    def archive_saved(self, path: Path) -> None:
+        with self._lock:
+            self._data["archive_path"] = str(path)
 
     def fail(self, message: str) -> None:
         with self._lock:
@@ -183,6 +194,7 @@ class MigrationService:
         )
         if not repositories:
             raise ValidationError("the repository list is empty")
+        working_directory = self._prepare_working_directory(request)
 
         self.state.begin(len(repositories), source_owner, destination_owner)
         self.state.log(f"Source account: {source_owner}")
@@ -202,21 +214,92 @@ class MigrationService:
             self.state.finish("dry-run-complete")
             return
 
-        with tempfile.TemporaryDirectory(prefix="reposhuttle-") as temporary:
-            context = _CopyContext(
-                source_owner,
-                destination_owner,
-                request.source_token,
-                request.destination_token,
-                destination,
-                Path(temporary),
-            )
-            for name in repositories:
-                self._copy_one(name, metadata_by_name[name], context)
-                self.state.complete_one()
+        archive_path = (
+            self._archive_path(working_directory, source_owner, destination_owner)
+            if request.keep_local_zip and working_directory
+            else None
+        )
+        partial_archive = (
+            archive_path.with_suffix(".zip.partial") if archive_path else None
+        )
+        try:
+            with tempfile.TemporaryDirectory(
+                prefix="reposhuttle-work-",
+                dir=working_directory,
+            ) as temporary:
+                context = _CopyContext(
+                    source_owner,
+                    destination_owner,
+                    request.source_token,
+                    request.destination_token,
+                    destination,
+                    Path(temporary),
+                )
+                archive = (
+                    zipfile.ZipFile(
+                        partial_archive,
+                        mode="x",
+                        compression=zipfile.ZIP_STORED,
+                        allowZip64=True,
+                    )
+                    if partial_archive
+                    else None
+                )
+                try:
+                    for name in repositories:
+                        self._copy_one(
+                            name,
+                            metadata_by_name[name],
+                            context,
+                            archive,
+                        )
+                        self.state.complete_one()
+                finally:
+                    if archive:
+                        archive.close()
+            if archive_path and partial_archive:
+                partial_archive.replace(archive_path)
+                self.state.archive_saved(archive_path)
+                self.state.log(f"Local archive saved: {archive_path}")
+        finally:
+            if partial_archive and partial_archive.exists():
+                partial_archive.unlink()
 
         self.state.log("All requested repositories were copied successfully.")
         self.state.finish()
+
+    def _prepare_working_directory(self, request: CopyRequest) -> Path | None:
+        if request.working_directory is None:
+            if request.keep_local_zip:
+                raise ValidationError(
+                    "choose a working folder when keeping a local ZIP"
+                )
+            return None
+        directory = request.working_directory.expanduser()
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            directory = directory.resolve()
+        except OSError as error:
+            raise ValidationError(
+                f"cannot use working folder '{directory}': {error}"
+            ) from error
+        if not directory.is_dir():
+            raise ValidationError(
+                f"working folder is not a directory: {directory}"
+            )
+        return directory
+
+    @staticmethod
+    def _archive_path(
+        directory: Path,
+        source_owner: str,
+        destination_owner: str,
+    ) -> Path:
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        return (
+            directory
+            / f"reposhuttle-{source_owner}-to-{destination_owner}-{timestamp}.zip"
+        )
 
     def _preflight(
         self,
@@ -253,7 +336,11 @@ class MigrationService:
         return metadata_by_name
 
     def _copy_one(
-        self, name: str, metadata: dict[str, Any], context: _CopyContext
+        self,
+        name: str,
+        metadata: dict[str, Any],
+        context: _CopyContext,
+        archive: zipfile.ZipFile | None = None,
     ) -> None:
         self.state.progress("cloning", name)
         self.state.log(
@@ -280,6 +367,10 @@ class MigrationService:
                 token=context.source_token,
                 cwd=mirror,
             )
+        if archive:
+            self.state.progress("archiving", name)
+            self.state.log(f"Adding {name} to the local ZIP archive")
+            self._add_mirror_to_archive(archive, mirror, name)
 
         self.state.progress("creating", name)
         context.destination.create_repository(metadata)
@@ -315,6 +406,22 @@ class MigrationService:
         self.state.log(
             f"Verified https://github.com/{context.destination_owner}/{name}"
         )
+
+    @staticmethod
+    def _add_mirror_to_archive(
+        archive: zipfile.ZipFile,
+        mirror: Path,
+        name: str,
+    ) -> None:
+        archive_root = Path(f"{name}.git")
+        for path in sorted(mirror.rglob("*")):
+            if path.is_file() and not path.is_symlink():
+                relative = path.relative_to(mirror)
+                archive_name = PurePosixPath(
+                    str(archive_root),
+                    *relative.parts,
+                )
+                archive.write(path, str(archive_name))
 
     def _verify(
         self,
