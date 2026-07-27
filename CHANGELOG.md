@@ -4,6 +4,11 @@ All notable changes follow the principles of Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Contributor workflow, pull request checklist, issue routing, governance,
+  support, code ownership, and maintainer release process
+
 ## [1.0.1] - 2026-07-27
 
 ### Fixed

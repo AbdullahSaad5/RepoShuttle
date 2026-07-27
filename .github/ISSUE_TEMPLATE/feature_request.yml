@@ -3,6 +3,11 @@ description: Propose a user-facing improvement
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. Discuss security-sensitive changes and
+        new runtime dependencies before implementation.
   - type: textarea
     id: problem
     attributes:
@@ -20,3 +25,27 @@ body:
     id: alternatives
     attributes:
       label: Alternatives considered
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and compatibility
+      description: Which platforms, workflows, or existing guarantees are affected?
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Are you willing to help implement this?
+      options:
+        - "Yes"
+        - "Maybe, with guidance"
+        - "No"
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and discussions.
+          required: true
+        - label: This request describes a user problem, not only a preferred implementation.
+          required: true

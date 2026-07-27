@@ -249,6 +249,17 @@ through a normal Git clone and therefore cannot be copied.
 See [SECURITY.md](SECURITY.md) for reporting vulnerabilities and the full trust
 model.
 
+## Contributing and support
+
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for
+the issue, branch, testing, pull-request, and review process. Project
+decision-making is documented in [GOVERNANCE.md](GOVERNANCE.md), and
+maintainers use [the release checklist](docs/RELEASING.md).
+
+For installation and usage questions, see [SUPPORT.md](SUPPORT.md) and use
+[GitHub Discussions](https://github.com/AbdullahSaad5/RepoShuttle/discussions).
+Report security problems privately according to [SECURITY.md](SECURITY.md).
+
 ## Development
 
 Requirements: Python 3.10+.
@@ -261,8 +272,8 @@ python3 -m compileall -q reposhuttle.py tests
 No dependency installation is needed for tests. The GitHub Actions workflow
 runs the suite on Windows, macOS, and Linux.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and
-[Architecture](docs/ARCHITECTURE.md).
+See [Architecture](docs/ARCHITECTURE.md) for the module boundaries and trust
+model.
 
 ## License
 
