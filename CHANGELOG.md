@@ -6,6 +6,7 @@ All notable changes follow the principles of Keep a Changelog.
 
 ### Added
 
+- Classic GitHub personal access token support alongside fine-grained tokens
 - Contributor workflow, pull request checklist, issue routing, governance,
   support, code ownership, and maintainer release process
 - Modular Python package with separate migration, GitHub, Git, configuration,

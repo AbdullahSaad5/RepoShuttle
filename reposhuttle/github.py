@@ -14,6 +14,12 @@ from .errors import CopierError
 GITHUB_API = "https://api.github.com"
 
 
+def authorization_header(token: str) -> str:
+    """Select the GitHub-supported scheme for each personal access token type."""
+    scheme = "Bearer" if token.startswith("github_pat_") else "token"
+    return f"{scheme} {token}"
+
+
 class GitHubClient:
     """Small interface over all GitHub behavior the migration module needs."""
 
@@ -30,7 +36,7 @@ class GitHubClient:
             method=method,
             headers={
                 "Accept": "application/vnd.github+json",
-                "Authorization": f"Bearer {self.token}",
+                "Authorization": authorization_header(self.token),
                 "User-Agent": f"reposhuttle/{VERSION}",
                 "X-GitHub-Api-Version": "2022-11-28",
                 "Content-Type": "application/json",

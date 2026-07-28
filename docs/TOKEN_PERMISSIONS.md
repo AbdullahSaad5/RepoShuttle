@@ -30,6 +30,10 @@ pushes containing `.github/workflows` files.
 
 ## Classic-token fallback
 
+Create classic tokens at:
+
+<https://github.com/settings/tokens/new>
+
 | Token | Public repositories only | Includes private repositories |
 | --- | --- | --- |
 | Source | `public_repo` | `repo` |

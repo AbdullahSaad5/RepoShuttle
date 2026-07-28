@@ -902,7 +902,7 @@
             <div class="section-heading">
               <div>
                 <h2>Connect both accounts</h2>
-                <p class="section-description">Use a token with repository read access for the source and repository creation access for the destination.</p>
+                <p class="section-description">Fine-grained (<code>github_pat_</code>) and classic (<code>ghp_</code>) personal access tokens are supported.</p>
               </div>
             </div>
 
@@ -914,7 +914,7 @@
                 </div>
                 <label class="field-label" for="sourceToken">Personal access token</label>
                 <div class="token-field">
-                  <input id="sourceToken" type="password" autocomplete="off" placeholder="github_pat_••••••••">
+                  <input id="sourceToken" type="password" autocomplete="off" placeholder="github_pat_… or ghp_…">
                   <button class="reveal-token" type="button" data-target="sourceToken" aria-label="Show source token">Show</button>
                 </div>
                 <span id="sourceConfigured" class="configured"></span>
@@ -929,7 +929,7 @@
                 </div>
                 <label class="field-label" for="destinationToken">Personal access token</label>
                 <div class="token-field">
-                  <input id="destinationToken" type="password" autocomplete="off" placeholder="github_pat_••••••••">
+                  <input id="destinationToken" type="password" autocomplete="off" placeholder="github_pat_… or ghp_…">
                   <button class="reveal-token" type="button" data-target="destinationToken" aria-label="Show destination token">Show</button>
                 </div>
                 <span id="destinationConfigured" class="configured"></span>

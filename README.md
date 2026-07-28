@@ -106,7 +106,8 @@ Use a short expiration and revoke both tokens when the copy is complete.
 the token is created. `Workflows` allows branches containing
 `.github/workflows` files to be pushed.
 
-If fine-grained tokens are unavailable, a classic source token needs
+Classic personal access tokens are also supported. Create them at
+<https://github.com/settings/tokens/new>. A classic source token needs
 `public_repo` for public-only repositories or `repo` for private repositories.
 A classic destination token needs `repo` and `workflow`.
 

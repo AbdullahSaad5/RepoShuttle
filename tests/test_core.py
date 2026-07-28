@@ -14,6 +14,7 @@ from reposhuttle.config import ConfigStore
 from reposhuttle.errors import CopierError, ValidationError
 from reposhuttle.folders import select_working_directory
 from reposhuttle.git import GitRunner
+from reposhuttle.github import GitHubClient
 from reposhuttle.migration import (
     CopyRequest,
     MigrationService,
@@ -53,6 +54,38 @@ class WebInterfaceContractTests(unittest.TestCase):
 
         self.assertNotIn('src="http', html)
         self.assertNotIn('href="http', html)
+        self.assertIn("github_pat_", html)
+        self.assertIn("ghp_", html)
+
+
+class GitHubClientTests(unittest.TestCase):
+    def test_uses_token_authentication_for_classic_personal_access_tokens(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"login":"ClassicUser"}'
+
+        with mock.patch("urllib.request.urlopen", return_value=response) as urlopen:
+            login = GitHubClient("ghp_classic-token").authenticated_user()
+
+        request = urlopen.call_args.args[0]
+        self.assertEqual(login, "ClassicUser")
+        self.assertEqual(
+            request.get_header("Authorization"),
+            "token ghp_classic-token",
+        )
+
+    def test_keeps_bearer_authentication_for_fine_grained_tokens(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"login":"FineUser"}'
+
+        with mock.patch("urllib.request.urlopen", return_value=response) as urlopen:
+            login = GitHubClient("github_pat_fine-token").authenticated_user()
+
+        request = urlopen.call_args.args[0]
+        self.assertEqual(login, "FineUser")
+        self.assertEqual(
+            request.get_header("Authorization"),
+            "Bearer github_pat_fine-token",
+        )
 
 
 class RepositoryListTests(unittest.TestCase):
