@@ -34,6 +34,12 @@ Users still trust:
 - anyone with permission to read a selected working folder or retained ZIP
   archive, which can contain the complete contents of private repositories.
 
+Fine-grained personal access tokens are preferred because their repository
+access and permissions can be narrowly limited. A classic token with the
+`repo` scope grants broad read and write access to repositories the account can
+access. Give either token type a short expiration and revoke it after the
+migration.
+
 ## Supported versions
 
 Security fixes are provided for the latest released version. Token handling and

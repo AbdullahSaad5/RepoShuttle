@@ -38,7 +38,8 @@ creation, metadata updates, and ref verification.
 
 Two true external seams sit behind it:
 
-- `GitHubClient` adapts GitHub's REST interface.
+- `GitHubClient` adapts GitHub's REST interface, using bearer authentication
+  for fine-grained PATs and token authentication for classic PATs.
 - `GitRunner` adapts local Git while keeping credentials in a subprocess
   environment rather than arguments or remotes.
 

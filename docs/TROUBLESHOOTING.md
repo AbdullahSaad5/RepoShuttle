@@ -6,14 +6,20 @@ Confirm the token belongs to the expected account, has not expired, and has
 access to every selected source repository. Organization-owned repositories are
 outside the initial personal-account scope of this tool.
 
+For a classic source token, use `public_repo` for public-only repositories or
+`repo` when private repositories are included.
+
 ## GitHub returns 403 while creating a repository
 
-The destination token needs:
+The fine-grained destination token needs:
 
 - Repository access: All repositories
 - Administration: Read and write
 - Contents: Read and write
 - Workflows: Read and write
+
+For a classic destination token, add the `repo` scope and also `workflow` when
+repositories can contain `.github/workflows` files.
 
 Some organizations require administrator approval for fine-grained tokens.
 
