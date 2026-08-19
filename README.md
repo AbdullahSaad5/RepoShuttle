@@ -1,7 +1,7 @@
 # RepoShuttle
 
-[![CI](https://github.com/AbdullahSaad5/RepoShuttle/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdullahSaad5/RepoShuttle/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/AbdullahSaad5/RepoShuttle)](https://github.com/AbdullahSaad5/RepoShuttle/releases)
+[![CI](https://github.com/AbdullahSaad5/repo-shuttle/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdullahSaad5/repo-shuttle/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AbdullahSaad5/repo-shuttle)](https://github.com/AbdullahSaad5/repo-shuttle/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Copy complete GitHub repositories between accounts—without forks, transfers,
@@ -280,7 +280,7 @@ decision-making is documented in [GOVERNANCE.md](GOVERNANCE.md), and
 maintainers use [the release checklist](docs/RELEASING.md).
 
 For installation and usage questions, see [SUPPORT.md](SUPPORT.md) and use
-[GitHub Discussions](https://github.com/AbdullahSaad5/RepoShuttle/discussions).
+[GitHub Discussions](https://github.com/AbdullahSaad5/repo-shuttle/discussions).
 Report security problems privately according to [SECURITY.md](SECURITY.md).
 
 ## Development
