@@ -6,6 +6,7 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+from email.message import Message
 from typing import Any
 
 from . import VERSION
@@ -36,10 +37,17 @@ class GitHubClient:
 
     def __init__(self, token: str):
         self.token = token
+        self.oauth_scopes: set[str] | None = None
 
     def request(
         self, method: str, path: str, payload: dict[str, Any] | None = None
     ) -> Any:
+        body, _headers = self._request(method, path, payload)
+        return body
+
+    def _request(
+        self, method: str, path: str, payload: dict[str, Any] | None = None
+    ) -> tuple[Any, Message]:
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         request = urllib.request.Request(
             f"{GITHUB_API}{path}",
@@ -56,7 +64,7 @@ class GitHubClient:
         try:
             with urllib.request.urlopen(request, timeout=45) as response:
                 body = response.read()
-                return json.loads(body) if body else None
+                return (json.loads(body) if body else None), response.headers
         except urllib.error.HTTPError as error:
             detail = ""
             try:
@@ -70,7 +78,35 @@ class GitHubClient:
             raise CopierError(f"cannot reach GitHub: {error.reason}") from error
 
     def authenticated_user(self) -> str:
-        return str(self.request("GET", "/user")["login"])
+        user, headers = self._request("GET", "/user")
+        reported_scopes = headers.get("X-OAuth-Scopes")
+        if reported_scopes is not None:
+            self.oauth_scopes = {
+                scope.strip() for scope in reported_scopes.split(",") if scope.strip()
+            }
+        return str(user["login"])
+
+    def validate_repository_creation(self, visibility: str) -> None:
+        """Fail early when GitHub reports inadequate classic PAT scopes."""
+        if not self.token.startswith("ghp_") or self.oauth_scopes is None:
+            return
+        acceptable_scopes = (
+            {"repo"} if visibility == "private" else {"repo", "public_repo"}
+        )
+        if self.oauth_scopes & acceptable_scopes:
+            return
+        reported = ", ".join(sorted(self.oauth_scopes)) or "none"
+        required = (
+            "`repo`" if visibility == "private" else "`public_repo` or `repo`"
+        )
+        token_hint = f"{self.token[:4]}…{self.token[-4:]}"
+        raise CopierError(
+            "GitHub authenticated the classic destination token "
+            f"({token_hint}), but reports its effective OAuth scopes as "
+            f"{reported}. Creating this {visibility} repository requires "
+            f"{required}. Paste the intended destination token and save it, "
+            "then retry."
+        )
 
     def repository(self, owner: str, name: str) -> dict[str, Any]:
         owner = urllib.parse.quote(owner, safe="")
@@ -138,11 +174,12 @@ class GitHubClient:
                 else "the `public_repo` or `repo` scope"
             )
             return (
-                "GitHub rejected repository creation for the classic destination "
-                f"token. Edit or recreate it with {creation_scope}. If the "
-                "repository contains `.github/workflows`, also add the `workflow` "
-                "scope. GitHub can report missing token permissions as 404 Not "
-                "Found."
+                "GitHub returned 404 while creating the repository with the "
+                "classic destination token. Confirm that the destination account "
+                "can create repositories and that this token has "
+                f"{creation_scope}. If the repository contains "
+                "`.github/workflows`, also add the `workflow` scope. GitHub uses "
+                "404 for several access and policy failures."
             )
         if self.token.startswith("github_pat_"):
             return (

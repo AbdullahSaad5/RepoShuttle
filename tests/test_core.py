@@ -60,9 +60,15 @@ class WebInterfaceContractTests(unittest.TestCase):
 
 
 class GitHubClientTests(unittest.TestCase):
-    def test_uses_token_authentication_for_classic_personal_access_tokens(self):
+    @staticmethod
+    def _response(body: bytes, **headers: str):
         response = mock.MagicMock()
-        response.__enter__.return_value.read.return_value = b'{"login":"ClassicUser"}'
+        response.__enter__.return_value.read.return_value = body
+        response.__enter__.return_value.headers = headers
+        return response
+
+    def test_uses_token_authentication_for_classic_personal_access_tokens(self):
+        response = self._response(b'{"login":"ClassicUser"}')
 
         with mock.patch("urllib.request.urlopen", return_value=response) as urlopen:
             login = GitHubClient("ghp_classic-token").authenticated_user()
@@ -75,8 +81,7 @@ class GitHubClientTests(unittest.TestCase):
         )
 
     def test_keeps_bearer_authentication_for_fine_grained_tokens(self):
-        response = mock.MagicMock()
-        response.__enter__.return_value.read.return_value = b'{"login":"FineUser"}'
+        response = self._response(b'{"login":"FineUser"}')
 
         with mock.patch("urllib.request.urlopen", return_value=response) as urlopen:
             login = GitHubClient("github_pat_fine-token").authenticated_user()
@@ -87,6 +92,33 @@ class GitHubClientTests(unittest.TestCase):
             request.get_header("Authorization"),
             "Bearer github_pat_fine-token",
         )
+
+    def test_rejects_classic_token_without_effective_private_repo_scope(self):
+        client = GitHubClient("ghp_abcd1234")
+        response = self._response(
+            b'{"login":"DestinationUser"}', **{"X-OAuth-Scopes": ""}
+        )
+
+        with mock.patch("urllib.request.urlopen", return_value=response):
+            client.authenticated_user()
+
+        with self.assertRaisesRegex(
+            CopierError,
+            r"ghp_…1234.*effective OAuth scopes as none.*requires `repo`",
+        ):
+            client.validate_repository_creation("private")
+
+    def test_accepts_classic_token_with_effective_private_repo_scope(self):
+        client = GitHubClient("ghp_abcd1234")
+        response = self._response(
+            b'{"login":"DestinationUser"}',
+            **{"X-OAuth-Scopes": "gist, repo, workflow"},
+        )
+
+        with mock.patch("urllib.request.urlopen", return_value=response):
+            client.authenticated_user()
+
+        client.validate_repository_creation("private")
 
     def test_classic_creation_404_explains_required_token_scopes(self):
         error = urllib.error.HTTPError(
@@ -235,6 +267,40 @@ class CommandRunnerTests(unittest.TestCase):
 
 
 class MigrationServiceTests(unittest.TestCase):
+    def test_missing_destination_scope_stops_before_git_or_creation(self):
+        source_api = mock.Mock()
+        source_api.authenticated_user.return_value = "SourceUser"
+        source_api.repository.return_value = {
+            "name": "private-project",
+            "visibility": "private",
+        }
+        destination_api = mock.Mock()
+        destination_api.authenticated_user.return_value = "DestinationUser"
+        destination_api.validate_repository_creation.side_effect = CopierError(
+            "effective OAuth scopes as none"
+        )
+        runner = mock.Mock()
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=runner,
+        )
+
+        service.execute(
+            CopyRequest(
+                "source-token",
+                "destination-token",
+                "private-project",
+            )
+        )
+
+        self.assertEqual(state.snapshot()["phase"], "failed")
+        self.assertIn("effective OAuth scopes as none", state.snapshot()["error"])
+        runner.run.assert_not_called()
+        destination_api.repository_exists.assert_not_called()
+        destination_api.create_repository.assert_not_called()
+
     def test_chosen_working_directory_keeps_complete_mirrors_in_one_zip(self):
         source_api = mock.Mock()
         source_api.authenticated_user.return_value = "SourceUser"

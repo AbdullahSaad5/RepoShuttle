@@ -318,6 +318,9 @@ class MigrationService:
                 raise CopierError(
                     f"cannot read {source_owner}/{name}: {error}"
                 ) from error
+            destination.validate_repository_creation(
+                metadata_by_name[name].get("visibility", "private")
+            )
             if destination.repository_exists(destination_owner, name):
                 raise CopierError(
                     f"{destination_owner}/{name} already exists; "
