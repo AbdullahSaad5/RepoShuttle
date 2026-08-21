@@ -54,7 +54,7 @@ Validate tokens and detect both accounts
     ↓
 Parse or list repositories
     ↓
-Preflight every source and destination
+Preflight every source and destination; skip matching refs and reject drift
     ↓
 Bare clone → fetch all LFS objects
     ↓

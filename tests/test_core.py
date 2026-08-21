@@ -625,28 +625,85 @@ class MigrationServiceTests(unittest.TestCase):
         self.assertLess(mirror_index, lfs_push_index)
         self.assertEqual(state.snapshot()["phase"], "complete")
 
-    def test_existing_destination_stops_before_any_git_or_creation(self):
+    def test_identical_existing_destination_makes_rerun_a_no_op(self):
         source_api = mock.Mock()
         source_api.authenticated_user.return_value = "SourceUser"
         source_api.repository.return_value = {
             "name": "project",
             "visibility": "private",
+            "default_branch": "main",
         }
         destination_api = mock.Mock()
         destination_api.authenticated_user.return_value = "DestinationUser"
         destination_api.repository_exists.return_value = True
 
         runner = mock.Mock()
+        runner.run.return_value = mock.Mock(
+            returncode=0,
+            stdout="abc refs/heads/main\ndef refs/tags/v1\n",
+        )
         state = MigrationState()
         service = MigrationService(
             state,
             github_factory=mock.Mock(side_effect=[source_api, destination_api]),
             git=runner,
         )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            work_root = Path(temporary_directory) / "should-not-be-created"
+            service.execute(
+                CopyRequest(
+                    "source-token",
+                    "destination-token",
+                    "project",
+                    keep_local_zip=True,
+                    working_directory=work_root,
+                    keep_working_copies=True,
+                )
+            )
+
+            self.assertFalse(work_root.exists())
+            self.assertFalse(list(work_root.glob("*.zip")))
+            self.assertFalse(list(work_root.glob("*working-copies*")))
+
+        snapshot = state.snapshot()
+        self.assertEqual(snapshot["phase"], "complete")
+        self.assertEqual(snapshot["completed"], 1)
+        self.assertTrue(
+            any("Everything is already current" in line for line in snapshot["logs"])
+        )
+        self.assertEqual(runner.run.call_count, 2)
+        self.assertTrue(
+            all(call.args[0][:2] == ["ls-remote", "--refs"] for call in runner.run.call_args_list)
+        )
+        destination_api.create_repository.assert_not_called()
+
+    def test_divergent_existing_destination_still_refuses_to_overwrite(self):
+        source_api = mock.Mock()
+        source_api.authenticated_user.return_value = "SourceUser"
+        source_api.repository.return_value = {
+            "name": "project",
+            "visibility": "private",
+            "default_branch": "main",
+        }
+        destination_api = mock.Mock()
+        destination_api.authenticated_user.return_value = "DestinationUser"
+        destination_api.repository_exists.return_value = True
+        runner = mock.Mock()
+        runner.run.side_effect = [
+            mock.Mock(returncode=0, stdout="source refs/heads/main\n"),
+            mock.Mock(returncode=0, stdout="destination refs/heads/main\n"),
+        ]
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=runner,
+        )
+
         service.execute(CopyRequest("source-token", "destination-token", "project"))
 
         self.assertEqual(state.snapshot()["phase"], "failed")
-        runner.run.assert_not_called()
+        self.assertIn("different branch or tag refs", state.snapshot()["error"])
         destination_api.create_repository.assert_not_called()
 
 
