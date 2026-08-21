@@ -203,25 +203,43 @@ class MigrationService:
         )
         if not repositories:
             raise ValidationError("the repository list is empty")
-        working_directory = self._prepare_working_directory(request)
+        if (
+            request.working_directory is None
+            and (request.keep_local_zip or request.keep_working_copies)
+        ):
+            raise ValidationError(
+                "choose a working folder when keeping local files"
+            )
 
         self.state.begin(len(repositories), source_owner, destination_owner)
         self.state.log(f"Source account: {source_owner}")
         self.state.log(f"Destination account: {destination_owner}")
         self.state.log(f"Preflighting {len(repositories)} repositories")
 
-        metadata_by_name = self._preflight(
+        metadata_by_name, repositories_to_copy, skipped = self._preflight(
             repositories,
             source,
             destination,
             source_owner,
             destination_owner,
             request.source_token,
+            request.destination_token,
         )
+        for name in skipped:
+            self.state.log(
+                f"Already current: {destination_owner}/{name}; skipping"
+            )
+            self.state.complete_one()
         if request.dry_run:
             self.state.log("Dry run passed. No repositories were created.")
             self.state.finish("dry-run-complete")
             return
+        if not repositories_to_copy:
+            self.state.log("Everything is already current. No changes were made.")
+            self.state.finish()
+            return
+
+        working_directory = self._prepare_working_directory(request)
 
         archive_path = (
             self._archive_path(working_directory, source_owner, destination_owner)
@@ -263,7 +281,7 @@ class MigrationService:
                     else None
                 )
                 try:
-                    for name in repositories:
+                    for name in repositories_to_copy:
                         self._copy_one(
                             name,
                             metadata_by_name[name],
@@ -334,8 +352,11 @@ class MigrationService:
         source_owner: str,
         destination_owner: str,
         source_token: str,
-    ) -> dict[str, dict[str, Any]]:
+        destination_token: str,
+    ) -> tuple[dict[str, dict[str, Any]], list[str], list[str]]:
         metadata_by_name: dict[str, dict[str, Any]] = {}
+        repositories_to_copy: list[str] = []
+        skipped: list[str] = []
         for name in repositories:
             try:
                 metadata_by_name[name] = source.repository(source_owner, name)
@@ -343,25 +364,53 @@ class MigrationService:
                 raise CopierError(
                     f"cannot read {source_owner}/{name}: {error}"
                 ) from error
-            destination.validate_repository_creation(
-                metadata_by_name[name].get("visibility", "private")
+            destination_exists = destination.repository_exists(
+                destination_owner, name
             )
-            if destination.repository_exists(destination_owner, name):
-                raise CopierError(
-                    f"{destination_owner}/{name} already exists; "
-                    "refusing to overwrite it"
-                )
-            self.git.run(
+            source_refs = self.git.run(
                 [
                     "ls-remote",
+                    "--refs",
                     f"https://github.com/{source_owner}/{name}.git",
-                    "HEAD",
                     "refs/heads/*",
                     "refs/tags/*",
                 ],
                 token=source_token,
             )
-        return metadata_by_name
+            if not destination_exists:
+                destination.validate_repository_creation(
+                    metadata_by_name[name].get("visibility", "private")
+                )
+                repositories_to_copy.append(name)
+                continue
+            destination_refs = self.git.run(
+                [
+                    "ls-remote",
+                    "--refs",
+                    f"https://github.com/{destination_owner}/{name}.git",
+                    "refs/heads/*",
+                    "refs/tags/*",
+                ],
+                token=destination_token,
+            )
+            if self._remote_refs(source_refs.stdout) == self._remote_refs(
+                destination_refs.stdout
+            ):
+                skipped.append(name)
+                continue
+            raise CopierError(
+                f"{destination_owner}/{name} already exists with different "
+                "branch or tag refs; refusing to overwrite it"
+            )
+        return metadata_by_name, repositories_to_copy, skipped
+
+    @staticmethod
+    def _remote_refs(output: str) -> set[str]:
+        return {
+            " ".join(line.split(maxsplit=1))
+            for line in output.splitlines()
+            if line.strip()
+        }
 
     def _copy_one(
         self,

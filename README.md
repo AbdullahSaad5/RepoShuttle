@@ -27,7 +27,8 @@ optional local ZIP archives.
 - Preserves visibility, default branch, description, homepage, basic feature
   flags, and archived state
 - Supports a repository list file, direct CLI input, or all accessible repos
-- Refuses to overwrite an existing destination repository
+- Skips existing destinations whose branch and tag refs already match
+- Refuses to overwrite an existing destination that has drifted
 - Verifies every destination branch and tag after copying
 - Lets you choose the folder used for temporary repository mirrors
 - Can keep checked-out source files from every default branch in one local ZIP
@@ -129,6 +130,11 @@ See [Token permissions](docs/TOKEN_PERMISSIONS.md) for details.
    - **Working folder** (type a path or use **Browse…**)
 4. Select **Validate & start**.
 5. Follow cloning, LFS transfer, pushing, and verification in the live log.
+
+Runs are idempotent: repeating the same selection compares every source and
+destination branch/tag ref, skips repositories that are already current, and
+creates no duplicate ZIP or working-copy output when everything matches. If an
+existing destination differs, RepoShuttle stops instead of overwriting it.
 
 The UI never returns saved token values to the browser. Password fields are
 cleared after the job begins. When a working folder is selected, RepoShuttle

@@ -23,6 +23,8 @@ All notable changes follow the principles of Keep a Changelog.
   numbered setup flow, repository counter, safety controls, migration pipeline,
   responsive layout, and improved token and progress interactions
 - Saved-token hints now identify the configured credential without exposing it
+- Identical existing destinations are treated as completed no-ops, making
+  repeated runs idempotent
 
 ### Fixed
 

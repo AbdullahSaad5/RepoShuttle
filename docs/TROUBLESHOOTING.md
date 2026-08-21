@@ -32,9 +32,10 @@ Some organizations require administrator approval for fine-grained tokens.
 
 ## A destination repository already exists
 
-The tool never overwrites it. Remove the name from `repositories.txt`, choose a
-different destination account, or manually inspect and remove an incomplete
-destination before retrying.
+RepoShuttle compares all source and destination branch/tag refs. If they match,
+the repository is already current and the run skips it. If they differ, the
+tool never overwrites it. Remove the name from `repositories.txt`, choose a
+different destination account, or manually inspect the drift before retrying.
 
 ## Workflow files are rejected
 

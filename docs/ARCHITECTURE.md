@@ -54,8 +54,10 @@ Validate tokens and detect both accounts
     ↓
 Parse or list repositories
     ↓
-Preflight every source and destination
+Preflight every source and destination; skip matching refs and reject drift
     ↓
+Matching refs → finish as a no-op
+    ↓ only repositories selected for copy
 Bare clone → fetch all LFS objects
     ↓
 Optionally check out the source default branch for the run ZIP and/or a
