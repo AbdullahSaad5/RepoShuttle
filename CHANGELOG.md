@@ -14,12 +14,15 @@ All notable changes follow the principles of Keep a Changelog.
 - Selectable working folders for temporary repository mirrors
 - Optional local ZIP archives containing bare Git mirrors and fetched LFS
   objects
+- Optional normal working copies checked out from every source repository's
+  default branch
 
 ### Changed
 
 - Redesigned the local migration console with a clearer account route,
   numbered setup flow, repository counter, safety controls, migration pipeline,
   responsive layout, and improved token and progress interactions
+- Saved-token hints now identify the configured credential without exposing it
 
 ### Fixed
 

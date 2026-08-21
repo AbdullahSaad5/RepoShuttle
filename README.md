@@ -31,6 +31,8 @@ optional local ZIP archives.
 - Verifies every destination branch and tag after copying
 - Lets you choose the folder used for temporary repository mirrors
 - Can keep all copied bare mirrors and fetched LFS objects in one local ZIP
+- Can keep normal source-code working copies checked out from each repository's
+  default branch
 - Keeps tokens out of command arguments, Git remotes, logs, and browser output
 - Works on Windows, macOS, and major Linux distributions
 - Uses Python's standard library only
@@ -123,6 +125,7 @@ See [Token permissions](docs/TOKEN_PERMISSIONS.md) for details.
    - **Save tokens to local `.env`**
    - **Preflight only**
    - **Keep a local ZIP archive**
+   - **Keep working copies** (actual files from each source default branch)
    - **Working folder** (type a path or use **Browse…**)
 4. Select **Validate & start**.
 5. Follow cloning, LFS transfer, pushing, and verification in the live log.
@@ -132,7 +135,10 @@ cleared after the job begins. When a working folder is selected, RepoShuttle
 creates its temporary bare clones there and removes them after the run. If the
 ZIP option is enabled, one timestamped `reposhuttle-*.zip` remains in that
 folder. The archive contains restorable bare mirrors, including fetched Git LFS
-objects.
+objects. If **Keep working copies** is enabled, a timestamped
+`reposhuttle-*-working-copies-*` folder remains with one normal checkout per
+repository. Each checkout uses the source repository's configured default
+branch, including `main`, `master`, or a custom branch name.
 
 ## Repository list file
 
@@ -200,10 +206,12 @@ Use a specific working folder and retain a local archive:
 ```bash
 python3 -m reposhuttle --cli \
   --working-directory "/path/to/RepoShuttle Backups" \
-  --keep-local-zip
+  --keep-local-zip \
+  --keep-working-copies
 ```
 
-`--keep-local-zip` requires `--working-directory`. Supplying only
+`--keep-local-zip` and `--keep-working-copies` require
+`--working-directory`. Supplying only
 `--working-directory` places temporary clones there but still removes them when
 the run finishes.
 

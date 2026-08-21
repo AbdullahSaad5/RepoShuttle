@@ -159,21 +159,25 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
             save_tokens = require_json_boolean(payload, "save_tokens")
             dry_run = require_json_boolean(payload, "dry_run")
             keep_local_zip = require_json_boolean(payload, "keep_local_zip")
+            keep_working_copies = require_json_boolean(
+                payload, "keep_working_copies"
+            )
             working_directory_text = str(
                 payload.get("working_directory", "")
             ).strip()
             if save_tokens:
                 self.app.config.save_tokens(source_token, destination_token)
             request = CopyRequest(
-                source_token,
-                destination_token,
-                repository_text,
-                copy_all,
-                dry_run,
-                keep_local_zip,
-                Path(working_directory_text).expanduser()
+                source_token=source_token,
+                destination_token=destination_token,
+                repository_text=repository_text,
+                copy_all=copy_all,
+                dry_run=dry_run,
+                keep_local_zip=keep_local_zip,
+                working_directory=Path(working_directory_text).expanduser()
                 if working_directory_text
                 else None,
+                keep_working_copies=keep_working_copies,
             )
             self.app.state.reserve()
             threading.Thread(
