@@ -364,8 +364,8 @@ class MigrationService:
                 raise CopierError(
                     f"cannot read {source_owner}/{name}: {error}"
                 ) from error
-            destination.validate_repository_creation(
-                metadata_by_name[name].get("visibility", "private")
+            destination_exists = destination.repository_exists(
+                destination_owner, name
             )
             source_refs = self.git.run(
                 [
@@ -377,7 +377,10 @@ class MigrationService:
                 ],
                 token=source_token,
             )
-            if not destination.repository_exists(destination_owner, name):
+            if not destination_exists:
+                destination.validate_repository_creation(
+                    metadata_by_name[name].get("visibility", "private")
+                )
                 repositories_to_copy.append(name)
                 continue
             destination_refs = self.git.run(

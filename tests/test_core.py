@@ -280,10 +280,12 @@ class MigrationServiceTests(unittest.TestCase):
         }
         destination_api = mock.Mock()
         destination_api.authenticated_user.return_value = "DestinationUser"
+        destination_api.repository_exists.return_value = False
         destination_api.validate_repository_creation.side_effect = CopierError(
             "effective OAuth scopes as none"
         )
         runner = mock.Mock()
+        runner.run.return_value = mock.Mock(returncode=0, stdout="")
         state = MigrationState()
         service = MigrationService(
             state,
@@ -301,8 +303,10 @@ class MigrationServiceTests(unittest.TestCase):
 
         self.assertEqual(state.snapshot()["phase"], "failed")
         self.assertIn("effective OAuth scopes as none", state.snapshot()["error"])
-        runner.run.assert_not_called()
-        destination_api.repository_exists.assert_not_called()
+        runner.run.assert_called_once()
+        destination_api.repository_exists.assert_called_once_with(
+            "DestinationUser", "private-project"
+        )
         destination_api.create_repository.assert_not_called()
 
     def test_local_zip_contains_checked_out_source_without_git_internals(self):
@@ -636,6 +640,9 @@ class MigrationServiceTests(unittest.TestCase):
         destination_api = mock.Mock()
         destination_api.authenticated_user.return_value = "DestinationUser"
         destination_api.repository_exists.return_value = True
+        destination_api.validate_repository_creation.side_effect = CopierError(
+            "creation is unavailable"
+        )
 
         runner = mock.Mock()
         runner.run.return_value = mock.Mock(
@@ -676,6 +683,7 @@ class MigrationServiceTests(unittest.TestCase):
             all(call.args[0][:2] == ["ls-remote", "--refs"] for call in runner.run.call_args_list)
         )
         destination_api.create_repository.assert_not_called()
+        destination_api.validate_repository_creation.assert_not_called()
 
     def test_divergent_existing_destination_still_refuses_to_overwrite(self):
         source_api = mock.Mock()
