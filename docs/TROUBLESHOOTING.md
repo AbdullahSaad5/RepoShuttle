@@ -12,10 +12,10 @@ For a classic source token, use `public_repo` for public-only repositories or
 ## GitHub returns 404 or 403 while creating a repository
 
 GitHub can return `404 Not Found` when a valid token lacks permission to use an
-endpoint. If this appears after RepoShuttle logs that it added a mirror to the
-local ZIP, the clone and LFS fetch succeeded but GitHub rejected creation of the
-destination repository. The partial ZIP is removed because archives are only
-published after a complete migration.
+endpoint. If this appears after RepoShuttle logs that it added checked-out
+source to the local ZIP, the source clones succeeded but GitHub rejected
+creation of the destination repository. The partial ZIP is removed because
+archives are only published after a complete migration.
 
 The fine-grained destination token needs:
 
@@ -55,9 +55,9 @@ Confirm the destination account has sufficient LFS storage and bandwidth.
 ## A working folder or ZIP archive fails
 
 Choose a folder that exists on a writable local or external drive with enough
-free space for the bare Git mirrors, all fetched LFS objects, and (when enabled)
-the ZIP archive. RepoShuttle can create the final folder, but its parent must be
-writable.
+free space for the temporary bare Git mirrors, fetched LFS objects, normal
+source checkouts, and (when enabled) the ZIP archive. RepoShuttle can create the
+final folder, but its parent must be writable.
 
 If **Browse…** cannot open a picker on Linux, enter the absolute path manually.
 The picker uses Zenity or KDialog when either is available.
