@@ -14,6 +14,17 @@ from .errors import CopierError
 GITHUB_API = "https://api.github.com"
 
 
+class GitHubAPIError(CopierError):
+    """A GitHub REST failure whose status callers may handle precisely."""
+
+    def __init__(self, status: int, detail: str = ""):
+        self.status = status
+        message = f"GitHub API returned {status}"
+        if detail:
+            message += f": {detail}"
+        super().__init__(message)
+
+
 def authorization_header(token: str) -> str:
     """Select the GitHub-supported scheme for each personal access token type."""
     scheme = "Bearer" if token.startswith("github_pat_") else "token"
@@ -52,10 +63,9 @@ class GitHubClient:
                 detail = json.loads(error.read().decode("utf-8")).get("message", "")
             except (ValueError, UnicodeDecodeError):
                 pass
-            message = f"GitHub API returned {error.code}"
-            if detail:
-                message += f": {detail}"
-            raise CopierError(message) from error
+            finally:
+                error.close()
+            raise GitHubAPIError(error.code, detail) from error
         except urllib.error.URLError as error:
             raise CopierError(f"cannot reach GitHub: {error.reason}") from error
 
@@ -71,8 +81,8 @@ class GitHubClient:
         try:
             self.repository(owner, name)
             return True
-        except CopierError as error:
-            if "returned 404" in str(error):
+        except GitHubAPIError as error:
+            if error.status == 404:
                 return False
             raise
 
@@ -98,19 +108,54 @@ class GitHubClient:
             raise CopierError(
                 "internal repositories cannot be created in a personal account"
             )
-        self.request(
-            "POST",
-            "/user/repos",
-            {
-                "name": metadata["name"],
-                "description": metadata.get("description") or "",
-                "homepage": metadata.get("homepage") or "",
-                "private": visibility == "private",
-                "has_issues": metadata.get("has_issues", True),
-                "has_projects": metadata.get("has_projects", True),
-                "has_wiki": metadata.get("has_wiki", True),
-                "auto_init": False,
-            },
+        try:
+            self.request(
+                "POST",
+                "/user/repos",
+                {
+                    "name": metadata["name"],
+                    "description": metadata.get("description") or "",
+                    "homepage": metadata.get("homepage") or "",
+                    "private": visibility == "private",
+                    "has_issues": metadata.get("has_issues", True),
+                    "has_projects": metadata.get("has_projects", True),
+                    "has_wiki": metadata.get("has_wiki", True),
+                    "auto_init": False,
+                },
+            )
+        except GitHubAPIError as error:
+            if error.status == 404:
+                raise CopierError(
+                    self._repository_creation_404_message(visibility)
+                ) from error
+            raise
+
+    def _repository_creation_404_message(self, visibility: str) -> str:
+        if self.token.startswith("ghp_"):
+            creation_scope = (
+                "the `repo` scope"
+                if visibility == "private"
+                else "the `public_repo` or `repo` scope"
+            )
+            return (
+                "GitHub rejected repository creation for the classic destination "
+                f"token. Edit or recreate it with {creation_scope}. If the "
+                "repository contains `.github/workflows`, also add the `workflow` "
+                "scope. GitHub can report missing token permissions as 404 Not "
+                "Found."
+            )
+        if self.token.startswith("github_pat_"):
+            return (
+                "GitHub rejected repository creation for the fine-grained "
+                "destination token. Set its resource owner to the destination "
+                "account, choose All repositories, and grant Administration, "
+                "Contents, and Workflows read/write access, then retry. GitHub "
+                "can report missing token permissions as 404 Not Found."
+            )
+        return (
+            "GitHub rejected repository creation. Confirm the destination token "
+            "belongs to that account and has repository creation permission. "
+            "GitHub can report missing token permissions as 404 Not Found."
         )
 
     def update_repository(self, owner: str, name: str, **updates: Any) -> None:

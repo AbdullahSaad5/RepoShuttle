@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import subprocess
@@ -86,6 +87,48 @@ class GitHubClientTests(unittest.TestCase):
             request.get_header("Authorization"),
             "Bearer github_pat_fine-token",
         )
+
+    def test_classic_creation_404_explains_required_token_scopes(self):
+        error = urllib.error.HTTPError(
+            "https://api.github.com/user/repos",
+            404,
+            "Not Found",
+            {},
+            io.BytesIO(b'{"message":"Not Found"}'),
+        )
+
+        with (
+            mock.patch("urllib.request.urlopen", side_effect=error),
+            self.assertRaisesRegex(
+                CopierError,
+                r"classic destination token.*the `repo` scope.*"
+                r"contains `.github/workflows`.*`workflow` scope",
+            ),
+        ):
+            GitHubClient("ghp_<CLASSIC_TOKEN>").create_repository(
+                {"name": "private-project", "visibility": "private"}
+            )
+
+    def test_fine_grained_creation_404_explains_required_permissions(self):
+        error = urllib.error.HTTPError(
+            "https://api.github.com/user/repos",
+            404,
+            "Not Found",
+            {},
+            io.BytesIO(b'{"message":"Not Found"}'),
+        )
+
+        with (
+            mock.patch("urllib.request.urlopen", side_effect=error),
+            self.assertRaisesRegex(
+                CopierError,
+                r"fine-grained destination token.*All repositories.*"
+                r"Administration.*Contents.*Workflows",
+            ),
+        ):
+            GitHubClient("github_pat_<FINE_GRAINED_TOKEN>").create_repository(
+                {"name": "private-project", "visibility": "private"}
+            )
 
 
 class RepositoryListTests(unittest.TestCase):

@@ -9,7 +9,13 @@ outside the initial personal-account scope of this tool.
 For a classic source token, use `public_repo` for public-only repositories or
 `repo` when private repositories are included.
 
-## GitHub returns 403 while creating a repository
+## GitHub returns 404 or 403 while creating a repository
+
+GitHub can return `404 Not Found` when a valid token lacks permission to use an
+endpoint. If this appears after RepoShuttle logs that it added a mirror to the
+local ZIP, the clone and LFS fetch succeeded but GitHub rejected creation of the
+destination repository. The partial ZIP is removed because archives are only
+published after a complete migration.
 
 The fine-grained destination token needs:
 
@@ -18,8 +24,9 @@ The fine-grained destination token needs:
 - Contents: Read and write
 - Workflows: Read and write
 
-For a classic destination token, add the `repo` scope and also `workflow` when
-repositories can contain `.github/workflows` files.
+For a classic destination token, edit or recreate the token with the `repo`
+scope and also `workflow` when repositories can contain `.github/workflows`
+files.
 
 Some organizations require administrator approval for fine-grained tokens.
 
