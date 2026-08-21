@@ -34,6 +34,7 @@ def run_cli(arguments: argparse.Namespace) -> int:
             dry_run=arguments.dry_run,
             keep_local_zip=arguments.keep_local_zip,
             working_directory=arguments.working_directory,
+            keep_working_copies=arguments.keep_working_copies,
         )
     )
     snapshot = state.snapshot()
@@ -66,6 +67,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--keep-local-zip",
         action="store_true",
         help="keep all copied bare mirrors in one ZIP archive",
+    )
+    parser.add_argument(
+        "--keep-working-copies",
+        action="store_true",
+        help="keep normal checkouts of each source repository's default branch",
     )
     return parser
 

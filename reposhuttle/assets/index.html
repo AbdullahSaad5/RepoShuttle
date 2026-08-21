@@ -8,25 +8,25 @@
   <style>
     :root {
       color-scheme: dark;
-      --canvas: #0c0d0f;
-      --panel: #121417;
-      --raised: #181b1f;
-      --field: #0d0f11;
-      --line: #292d32;
-      --line-strong: #3a3f46;
-      --ink: #f5f1e9;
-      --muted: #93989f;
-      --quiet: #6f757c;
-      --accent: #ff7849;
-      --accent-hover: #ff8c64;
-      --accent-soft: #3a211a;
+      --canvas: #0a0b0d;
+      --panel: #111317;
+      --raised: #181b20;
+      --field: #0b0d10;
+      --line: #292d34;
+      --line-strong: #3c424c;
+      --ink: #f3f4f6;
+      --muted: #9da4ae;
+      --quiet: #737b86;
+      --accent: #ff8054;
+      --accent-hover: #ff9672;
+      --accent-soft: #382219;
       --success: #71d4a0;
       --success-soft: #163126;
       --danger: #ff7d88;
       --danger-soft: #351b20;
       --blue: #77aaff;
-      --radius: 14px;
-      --shadow: 0 24px 70px rgba(0, 0, 0, .32);
+      --radius: 16px;
+      --shadow: 0 18px 48px rgba(0, 0, 0, .28);
     }
 
     * { box-sizing: border-box; }
@@ -40,18 +40,19 @@
       font: 15px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background-color: var(--canvas);
       background-image:
-        linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
-      background-size: 44px 44px;
+        radial-gradient(circle at 12% -10%, rgba(255,128,84,.09), transparent 30%),
+        linear-gradient(rgba(255,255,255,.014) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.014) 1px, transparent 1px);
+      background-size: auto, 52px 52px, 52px 52px;
     }
 
     button, input, textarea { font: inherit; }
     button { -webkit-tap-highlight-color: transparent; }
 
     .shell {
-      width: min(1240px, calc(100% - 40px));
+      width: min(1400px, calc(100% - 40px));
       margin: 0 auto;
-      padding: 30px 0 54px;
+      padding: 20px 0 42px;
     }
 
     .topbar {
@@ -59,7 +60,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 24px;
-      padding-bottom: 25px;
+      padding: 0 2px 18px;
       border-bottom: 1px solid var(--line);
     }
 
@@ -71,8 +72,8 @@
 
     .brand-mark {
       position: relative;
-      width: 37px;
-      height: 37px;
+      width: 34px;
+      height: 34px;
       border: 1px solid #ff9a76;
       border-radius: 9px;
       background: var(--accent);
@@ -87,18 +88,18 @@
     }
 
     .brand-mark::before {
-      width: 17px;
+      width: 15px;
       height: 2px;
-      left: 9px;
-      top: 17px;
+      left: 8px;
+      top: 16px;
       transform: rotate(-34deg);
     }
 
     .brand-mark::after {
       width: 7px;
       height: 7px;
-      top: 9px;
-      right: 8px;
+      top: 8px;
+      right: 7px;
       border-top: 2px solid #24100a;
       border-right: 2px solid #24100a;
       background: transparent;
@@ -146,11 +147,11 @@
 
     .hero {
       display: grid;
-      grid-template-columns: minmax(0, 760px) auto;
+      grid-template-columns: minmax(0, 860px) auto;
       align-items: end;
       justify-content: space-between;
       gap: 30px;
-      padding: 50px 0 34px;
+      padding: 34px 2px 28px;
     }
 
     .eyebrow {
@@ -162,18 +163,18 @@
     }
 
     h1 {
-      max-width: 710px;
+      max-width: 860px;
       margin: 0;
-      font-size: clamp(36px, 5.2vw, 66px);
-      line-height: .99;
-      letter-spacing: -.055em;
+      font-size: clamp(38px, 4.2vw, 58px);
+      line-height: 1.02;
+      letter-spacing: -.045em;
     }
 
     .hero-copy {
       max-width: 650px;
-      margin: 20px 0 0;
+      margin: 14px 0 0;
       color: #b6babf;
-      font-size: clamp(15px, 1.8vw, 18px);
+      font-size: clamp(14px, 1.5vw, 17px);
     }
 
     .route-legend {
@@ -232,8 +233,8 @@
 
     .workspace {
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr);
-      gap: 18px;
+      grid-template-columns: minmax(0, 1fr) minmax(400px, 520px);
+      gap: 22px;
       align-items: start;
     }
 
@@ -241,41 +242,47 @@
       overflow: hidden;
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: var(--panel);
+      background: rgba(17, 19, 23, .96);
       box-shadow: var(--shadow);
     }
 
-    .setup-panel { padding: 0 28px; }
+    .setup-panel { padding: 0 26px; }
 
     .setup-section {
       display: grid;
-      grid-template-columns: 48px minmax(0, 1fr);
-      gap: 14px;
-      padding: 27px 0 29px;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 15px;
+      padding: 24px 0 26px;
       border-bottom: 1px solid var(--line);
     }
 
     .setup-section:last-of-type { border-bottom: 0; }
 
     .step-number {
-      color: var(--quiet);
-      font: 700 11px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
-      letter-spacing: .08em;
-      padding-top: 6px;
+      display: grid;
+      width: 27px;
+      height: 27px;
+      place-items: center;
+      border: 1px solid #563427;
+      border-radius: 8px;
+      color: #ffad91;
+      background: var(--accent-soft);
+      font: 700 10px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+      letter-spacing: .04em;
     }
 
     .section-heading {
       display: flex;
       justify-content: space-between;
       gap: 18px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     h2, h3, p { text-wrap: pretty; }
 
     h2 {
       margin: 0;
-      font-size: 18px;
+      font-size: 19px;
       letter-spacing: -.025em;
     }
 
@@ -301,17 +308,18 @@
 
     .account-grid {
       display: grid;
-      grid-template-columns: 1fr 38px 1fr;
+      position: relative;
+      grid-template-columns: 1fr 1fr;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
     .account-card {
       min-width: 0;
-      padding: 15px;
+      padding: 17px;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--raised);
+      border-radius: 12px;
+      background: linear-gradient(145deg, #191c21, #15181c);
     }
 
     .account-meta {
@@ -354,7 +362,7 @@
 
     input[type="password"],
     input[type="text"] {
-      height: 43px;
+      height: 46px;
       padding: 10px 56px 10px 11px;
       font: 13px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
     }
@@ -393,7 +401,7 @@
       display: none;
       align-items: center;
       gap: 6px;
-      margin-top: 9px;
+      margin-top: 10px;
       color: var(--success);
       font-size: 11px;
     }
@@ -409,30 +417,37 @@
     }
 
     .route-arrow {
-      position: relative;
-      height: 1px;
-      background: var(--line-strong);
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: 50%;
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      background: var(--panel);
+      box-shadow: 0 0 0 6px var(--panel);
+      transform: translate(-50%, -50%);
     }
 
     .route-arrow::before {
       position: absolute;
-      top: -2px;
-      left: 0;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
+      top: 14px;
+      left: 8px;
+      width: 12px;
+      height: 1px;
       background: var(--accent);
       content: "";
     }
 
     .route-arrow::after {
       position: absolute;
-      top: -3px;
-      right: 0;
+      top: 11px;
+      right: 8px;
       width: 6px;
       height: 6px;
-      border-top: 1px solid var(--line-strong);
-      border-right: 1px solid var(--line-strong);
+      border-top: 1px solid var(--accent);
+      border-right: 1px solid var(--accent);
       transform: rotate(45deg);
       content: "";
     }
@@ -451,10 +466,10 @@
       justify-content: space-between;
       gap: 20px;
       margin-bottom: 12px;
-      padding: 12px 13px;
+      padding: 13px 14px;
       border: 1px solid var(--line);
       border-radius: 9px;
-      background: var(--raised);
+      background: linear-gradient(145deg, #191c21, #15181c);
     }
 
     .option-title {
@@ -542,11 +557,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      min-height: 70px;
-      padding: 12px 13px;
+      min-height: 74px;
+      padding: 13px 14px;
       border: 1px solid var(--line);
       border-radius: 9px;
-      background: var(--raised);
+      background: linear-gradient(145deg, #191c21, #15181c);
     }
 
     .safety-option.wide { grid-column: 1 / -1; }
@@ -556,7 +571,7 @@
       padding: 13px;
       border: 1px solid var(--line);
       border-radius: 9px;
-      background: var(--raised);
+      background: linear-gradient(145deg, #191c21, #15181c);
     }
 
     .folder-picker {
@@ -577,10 +592,14 @@
       align-items: center;
       justify-content: space-between;
       gap: 18px;
-      margin: 0 -28px;
-      padding: 18px 28px;
+      position: sticky;
+      z-index: 4;
+      bottom: 0;
+      margin: 0 -26px;
+      padding: 16px 26px;
       border-top: 1px solid var(--line);
-      background: #0f1113;
+      background: rgba(13, 15, 18, .96);
+      backdrop-filter: blur(12px);
     }
 
     .safety-note {
@@ -606,7 +625,7 @@
     }
 
     .button {
-      min-height: 42px;
+      min-height: 44px;
       padding: 10px 16px;
       border: 1px solid transparent;
       border-radius: 8px;
@@ -632,7 +651,7 @@
 
     .run-panel {
       position: sticky;
-      top: 18px;
+      top: 16px;
     }
 
     .run-header {
@@ -680,7 +699,7 @@
     .status-badge.failed { color: var(--danger); border-color: #74404a; background: var(--danger-soft); }
     .status-badge.failed .status-dot { background: var(--danger); }
 
-    .run-body { padding: 21px 22px 22px; }
+    .run-body { padding: 22px; }
 
     .progress-meta {
       display: flex;
@@ -798,7 +817,7 @@
     .terminal-dots span:first-child { background: var(--accent); }
 
     pre {
-      height: 306px;
+      height: 340px;
       overflow: auto;
       margin: 0;
       padding: 13px;
@@ -840,17 +859,17 @@
     }
 
     @media (max-width: 680px) {
-      .shell { width: min(100% - 24px, 1240px); padding-top: 18px; }
+      .shell { width: min(100% - 24px, 1400px); padding-top: 14px; }
       .top-meta .version { display: none; }
-      .hero { padding: 36px 0 27px; }
+      .hero { padding: 28px 0 24px; }
       h1 { font-size: clamp(34px, 11vw, 48px); }
       .setup-panel { padding: 0 17px; }
       .setup-section { grid-template-columns: 1fr; gap: 5px; padding: 22px 0 24px; }
       .step-number { padding: 0; }
       .account-grid { grid-template-columns: 1fr; }
-      .route-arrow { width: 1px; height: 22px; margin: -5px 0 -5px 18px; }
-      .route-arrow::before { top: 0; left: -2px; }
-      .route-arrow::after { top: auto; right: auto; bottom: 0; left: -3px; transform: rotate(135deg); }
+      .route-arrow { transform: translate(-50%, -50%) rotate(90deg); }
+      .route-arrow::before { top: 14px; left: 8px; }
+      .route-arrow::after { top: 11px; right: 8px; bottom: auto; left: auto; transform: rotate(45deg); }
       .safety-grid { grid-template-columns: 1fr; }
       .safety-option.wide { grid-column: auto; }
       .folder-picker { grid-template-columns: 1fr; }
@@ -884,8 +903,8 @@
     <section class="hero">
       <div>
         <p class="eyebrow">Independent repository copies</p>
-        <h1>Copy every branch.<br>Leave the source untouched.</h1>
-        <p class="hero-copy">Create clean, non-forked copies in another GitHub account—with commits, tags, branches, and Git LFS history intact.</p>
+        <h1>Move repositories.<br>Keep every ref.</h1>
+        <p class="hero-copy">Copy complete GitHub repositories into another account without forks or source-side changes. Branches, tags, commits, and Git LFS history come with you.</p>
       </div>
       <div class="route-legend" aria-label="Copy route">
         <span>Source</span><span class="route-line" aria-hidden="true"></span><span>Destination</span>
@@ -964,7 +983,7 @@
             <textarea id="repositories" spellcheck="false" placeholder="product-api&#10;design-system&#10;SourceUser/internal-tools"></textarea>
             <div class="input-hint">
               <span>One repository per line</span>
-              <span>Existing destinations are skipped safely</span>
+              <span>Existing destinations stop the run safely</span>
             </div>
           </div>
         </div>
@@ -974,8 +993,8 @@
           <div>
             <div class="section-heading">
               <div>
-                <h2>Choose storage and safety preferences</h2>
-                <p class="section-description">Choose where temporary clones are created, and optionally preserve a complete local ZIP after the copy.</p>
+                <h2>Choose local outputs and safety</h2>
+                <p class="section-description">Keep normal source-code checkouts, preserve a restorable ZIP, or run validation without changing GitHub.</p>
               </div>
             </div>
 
@@ -1010,6 +1029,16 @@
                   <span class="switch-track" aria-hidden="true"></span>
                 </label>
               </div>
+              <div class="safety-option wide">
+                <span>
+                  <span class="option-title">Keep working copies</span>
+                  <span class="option-help">Check out the actual code from each source repository’s default branch.</span>
+                </span>
+                <label class="switch">
+                  <input id="keepWorkingCopies" type="checkbox" aria-label="Keep normal working copies of source repositories">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
             </div>
 
             <div class="storage-controls">
@@ -1020,7 +1049,7 @@
               </div>
               <div class="input-hint">
                 <span>Temporary clones are cleaned up after the run.</span>
-                <span>A folder is required to keep a ZIP.</span>
+                <span>Required for ZIPs and working copies.</span>
               </div>
             </div>
           </div>
@@ -1152,6 +1181,7 @@
         pushing: 2,
         'pushing-lfs': 2,
         verifying: 3,
+        'checking-out': 3,
         complete: 4
       };
       const activeIndex = order[phase] ?? -1;
@@ -1173,8 +1203,12 @@
     async function loadConfig() {
       const data = await api('/api/config');
       $('repositories').value = data.repository_text || '';
-      $('sourceConfigured').textContent = data.source_token_configured ? 'Using token from .env' : '';
-      $('destinationConfigured').textContent = data.destination_token_configured ? 'Using token from .env' : '';
+      $('sourceConfigured').textContent = data.source_token_configured
+        ? `Saved ${data.source_token_hint} · typing replaces it`
+        : '';
+      $('destinationConfigured').textContent = data.destination_token_configured
+        ? `Saved ${data.destination_token_hint} · typing replaces it`
+        : '';
       suggestedWorkingDirectory = data.suggested_working_directory || '';
       updateRepositoryCount();
       if (!data.dependencies.git || !data.dependencies.git_lfs) {
@@ -1185,8 +1219,11 @@
     async function start() {
       clearError();
       $('startButton').disabled = true;
-      if ($('keepLocalZip').checked && !$('workingDirectory').value.trim()) {
-        showError('Choose a working folder to keep a local ZIP archive.');
+      if (
+        ($('keepLocalZip').checked || $('keepWorkingCopies').checked) &&
+        !$('workingDirectory').value.trim()
+      ) {
+        showError('Choose a working folder to keep local files.');
         $('startButton').disabled = false;
         return;
       }
@@ -1201,6 +1238,7 @@
             save_tokens: $('saveTokens').checked,
             dry_run: $('dryRun').checked,
             keep_local_zip: $('keepLocalZip').checked,
+            keep_working_copies: $('keepWorkingCopies').checked,
             working_directory: $('workingDirectory').value.trim()
           })
         });
@@ -1231,9 +1269,9 @@
       }
     }
 
-    function updateLocalZip() {
+    function updateLocalFiles() {
       if (
-        $('keepLocalZip').checked &&
+        ($('keepLocalZip').checked || $('keepWorkingCopies').checked) &&
         !$('workingDirectory').value.trim() &&
         suggestedWorkingDirectory
       ) {
@@ -1288,7 +1326,8 @@
     $('repositories').addEventListener('input', updateRepositoryCount);
     $('copyAll').addEventListener('change', updateRepositoryCount);
     $('dryRun').addEventListener('change', updateStartLabel);
-    $('keepLocalZip').addEventListener('change', updateLocalZip);
+    $('keepLocalZip').addEventListener('change', updateLocalFiles);
+    $('keepWorkingCopies').addEventListener('change', updateLocalFiles);
     $('browseDirectoryButton').addEventListener('click', browseDirectory);
     $('startButton').addEventListener('click', start);
     $('saveListButton').addEventListener('click', saveList);

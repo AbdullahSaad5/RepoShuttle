@@ -41,6 +41,7 @@ class WebInterfaceContractTests(unittest.TestCase):
             "saveTokens",
             "dryRun",
             "keepLocalZip",
+            "keepWorkingCopies",
             "workingDirectory",
             "browseDirectoryButton",
             "startButton",
@@ -57,6 +58,7 @@ class WebInterfaceContractTests(unittest.TestCase):
         self.assertNotIn('href="http', html)
         self.assertIn("github_pat_", html)
         self.assertIn("ghp_", html)
+        self.assertEqual(html.count('<div class="step-number">01</div>'), 1)
 
 
 class GitHubClientTests(unittest.TestCase):
@@ -241,6 +243,8 @@ class ConfigStoreTests(unittest.TestCase):
                 {
                     "source_token_configured": True,
                     "destination_token_configured": True,
+                    "source_token_hint": "sour…cret",
+                    "destination_token_hint": "dest…cret",
                 },
             )
 
@@ -367,6 +371,87 @@ class MigrationServiceTests(unittest.TestCase):
         snapshot = state.snapshot()
         self.assertEqual(snapshot["phase"], "complete")
         self.assertEqual(snapshot["archive_path"], str(archives[0].resolve()))
+
+    def test_keep_working_copies_clones_each_source_default_branch(self):
+        source_api = mock.Mock()
+        source_api.authenticated_user.return_value = "SourceUser"
+        source_api.repository.return_value = {
+            "name": "project",
+            "visibility": "private",
+            "default_branch": "main",
+            "archived": False,
+        }
+        destination_api = mock.Mock()
+        destination_api.authenticated_user.return_value = "DestinationUser"
+        destination_api.repository_exists.return_value = False
+
+        def git_result(arguments, **_kwargs):
+            if arguments[0] == "show-ref":
+                return mock.Mock(returncode=0, stdout="")
+            if arguments[0] == "for-each-ref":
+                return mock.Mock(returncode=0, stdout="abc refs/heads/main\n")
+            if arguments[0] == "ls-remote" and "--refs" in arguments:
+                return mock.Mock(returncode=0, stdout="abc refs/heads/main\n")
+            return mock.Mock(returncode=0, stdout="")
+
+        runner = mock.Mock()
+        runner.run.side_effect = git_result
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=runner,
+        )
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            service.execute(
+                CopyRequest(
+                    "source-token",
+                    "destination-token",
+                    "project",
+                    working_directory=Path(temporary_directory),
+                    keep_working_copies=True,
+                )
+            )
+
+            checkout_root = Path(state.snapshot()["working_copies_path"])
+            self.assertTrue(checkout_root.is_dir())
+            runner.run.assert_any_call(
+                [
+                    "clone",
+                    "--branch",
+                    "main",
+                    "https://github.com/SourceUser/project.git",
+                    str(checkout_root / "project"),
+                ],
+                token="source-token",
+            )
+
+        self.assertEqual(state.snapshot()["phase"], "complete")
+
+    def test_working_copies_require_a_working_directory(self):
+        source_api = mock.Mock()
+        source_api.authenticated_user.return_value = "SourceUser"
+        destination_api = mock.Mock()
+        destination_api.authenticated_user.return_value = "DestinationUser"
+        state = MigrationState()
+        service = MigrationService(
+            state,
+            github_factory=mock.Mock(side_effect=[source_api, destination_api]),
+            git=mock.Mock(),
+        )
+
+        service.execute(
+            CopyRequest(
+                "source-token",
+                "destination-token",
+                "project",
+                keep_working_copies=True,
+            )
+        )
+
+        self.assertEqual(state.snapshot()["phase"], "failed")
+        self.assertIn("working folder", state.snapshot()["error"])
 
     def test_local_zip_requires_a_working_directory(self):
         source_api = mock.Mock()

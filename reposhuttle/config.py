@@ -54,12 +54,22 @@ class ConfigStore:
         if os.name != "nt":
             self.env_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
 
-    def public_config(self) -> dict[str, bool]:
+    def public_config(self) -> dict[str, bool | str]:
         source_token, destination_token = self.load_tokens()
         return {
             "source_token_configured": bool(source_token),
             "destination_token_configured": bool(destination_token),
+            "source_token_hint": self._token_hint(source_token),
+            "destination_token_hint": self._token_hint(destination_token),
         }
+
+    @staticmethod
+    def _token_hint(token: str) -> str:
+        if not token:
+            return ""
+        if len(token) <= 8:
+            return "saved token"
+        return f"{token[:4]}…{token[-4:]}"
 
     def load_repository_text(self) -> str:
         if not self.repository_path.exists():

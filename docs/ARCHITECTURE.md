@@ -33,7 +33,7 @@ dependencies.
 
 `MigrationService.execute(CopyRequest)` is the main interface. It hides account
 validation, repository selection, all-repository preflight, selectable
-temporary-mirror storage, optional ZIP archival, LFS transfer, destination
+temporary-mirror storage, optional ZIP archival and working-copy checkouts, LFS transfer, destination
 creation, metadata updates, and ref verification.
 
 Two true external seams sit behind it:
@@ -58,6 +58,8 @@ Preflight every source and destination
 Bare clone → fetch all LFS objects
     ↓
 Optionally add the complete bare mirror to the run ZIP
+
+Optionally clone the source default branch into a persistent working-copy folder
     ↓
 Create empty destination
     ↓

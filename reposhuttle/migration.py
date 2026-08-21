@@ -65,6 +65,7 @@ class CopyRequest:
     dry_run: bool = False
     keep_local_zip: bool = False
     working_directory: Path | None = None
+    keep_working_copies: bool = False
 
 
 class MigrationState:
@@ -83,6 +84,7 @@ class MigrationState:
             "logs": [],
             "error": "",
             "archive_path": "",
+            "working_copies_path": "",
         }
 
     def begin(self, total: int, source_owner: str, destination_owner: str) -> None:
@@ -100,6 +102,7 @@ class MigrationState:
                 logs=[],
                 error="",
                 archive_path="",
+                working_copies_path="",
             )
 
     def reserve(self) -> None:
@@ -117,6 +120,7 @@ class MigrationState:
                 logs=["Validating tokens and repository selection"],
                 error="",
                 archive_path="",
+                working_copies_path="",
             )
 
     def log(self, message: str) -> None:
@@ -139,6 +143,10 @@ class MigrationState:
         with self._lock:
             self._data["archive_path"] = str(path)
 
+    def working_copies_saved(self, path: Path) -> None:
+        with self._lock:
+            self._data["working_copies_path"] = str(path)
+
     def fail(self, message: str) -> None:
         with self._lock:
             self._data.update(running=False, phase="failed", error=message)
@@ -157,6 +165,7 @@ class _CopyContext:
     destination_token: str
     destination: Any
     temporary_root: Path
+    working_copies_root: Path | None
 
 
 class MigrationService:
@@ -222,6 +231,13 @@ class MigrationService:
         partial_archive = (
             archive_path.with_suffix(".zip.partial") if archive_path else None
         )
+        working_copies_root = (
+            self._working_copies_path(working_directory, source_owner)
+            if request.keep_working_copies and working_directory
+            else None
+        )
+        if working_copies_root:
+            working_copies_root.mkdir()
         try:
             with tempfile.TemporaryDirectory(
                 prefix="reposhuttle-work-",
@@ -234,6 +250,7 @@ class MigrationService:
                     request.destination_token,
                     destination,
                     Path(temporary),
+                    working_copies_root,
                 )
                 archive = (
                     zipfile.ZipFile(
@@ -261,6 +278,9 @@ class MigrationService:
                 partial_archive.replace(archive_path)
                 self.state.archive_saved(archive_path)
                 self.state.log(f"Local archive saved: {archive_path}")
+            if working_copies_root:
+                self.state.working_copies_saved(working_copies_root)
+                self.state.log(f"Working copies saved: {working_copies_root}")
         finally:
             if partial_archive and partial_archive.exists():
                 partial_archive.unlink()
@@ -270,9 +290,9 @@ class MigrationService:
 
     def _prepare_working_directory(self, request: CopyRequest) -> Path | None:
         if request.working_directory is None:
-            if request.keep_local_zip:
+            if request.keep_local_zip or request.keep_working_copies:
                 raise ValidationError(
-                    "choose a working folder when keeping a local ZIP"
+                    "choose a working folder when keeping local files"
                 )
             return None
         directory = request.working_directory.expanduser()
@@ -300,6 +320,11 @@ class MigrationService:
             directory
             / f"reposhuttle-{source_owner}-to-{destination_owner}-{timestamp}.zip"
         )
+
+    @staticmethod
+    def _working_copies_path(directory: Path, source_owner: str) -> Path:
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        return directory / f"reposhuttle-{source_owner}-working-copies-{timestamp}"
 
     def _preflight(
         self,
@@ -402,6 +427,19 @@ class MigrationService:
                 context.destination_owner, name, default_branch=default_branch
             )
         self._verify(name, mirror, destination_url, context)
+        if context.working_copies_root:
+            self.state.progress("checking-out", name)
+            checkout = context.working_copies_root / name
+            clone_arguments = ["clone"]
+            default_branch = metadata.get("default_branch")
+            if default_branch:
+                clone_arguments.extend(["--branch", default_branch])
+            clone_arguments.extend([source_url, str(checkout)])
+            self.git.run(clone_arguments, token=context.source_token)
+            self.state.log(
+                f"Working copy saved from {default_branch or 'the default branch'}: "
+                f"{checkout}"
+            )
         if metadata.get("archived"):
             context.destination.update_repository(
                 context.destination_owner, name, archived=True
