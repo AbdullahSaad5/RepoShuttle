@@ -23,6 +23,8 @@ All notable changes follow the principles of Keep a Changelog.
 
 ### Fixed
 
+- Destination repository creation now explains the token permissions required
+  when GitHub masks insufficient access as `404 Not Found`
 - macOS Bash 3.2 crash when the launcher starts without forwarded arguments
 - Homebrew dependency installation now uses its supported no-ask mode
 - macOS wrapper no longer waits for Return after RepoShuttle exits
