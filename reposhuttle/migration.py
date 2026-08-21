@@ -256,7 +256,7 @@ class MigrationService:
                     zipfile.ZipFile(
                         partial_archive,
                         mode="x",
-                        compression=zipfile.ZIP_STORED,
+                        compression=zipfile.ZIP_DEFLATED,
                         allowZip64=True,
                     )
                     if partial_archive
@@ -395,10 +395,9 @@ class MigrationService:
                 token=context.source_token,
                 cwd=mirror,
             )
-        if archive:
-            self.state.progress("archiving", name)
-            self.state.log(f"Adding {name} to the local ZIP archive")
-            self._add_mirror_to_archive(archive, mirror, name)
+
+        if archive or context.working_copies_root:
+            self._checkout_source(name, metadata, source_url, context, archive)
 
         self.state.progress("creating", name)
         context.destination.create_repository(metadata)
@@ -427,19 +426,6 @@ class MigrationService:
                 context.destination_owner, name, default_branch=default_branch
             )
         self._verify(name, mirror, destination_url, context)
-        if context.working_copies_root:
-            self.state.progress("checking-out", name)
-            checkout = context.working_copies_root / name
-            clone_arguments = ["clone"]
-            default_branch = metadata.get("default_branch")
-            if default_branch:
-                clone_arguments.extend(["--branch", default_branch])
-            clone_arguments.extend([source_url, str(checkout)])
-            self.git.run(clone_arguments, token=context.source_token)
-            self.state.log(
-                f"Working copy saved from {default_branch or 'the default branch'}: "
-                f"{checkout}"
-            )
         if metadata.get("archived"):
             context.destination.update_repository(
                 context.destination_owner, name, archived=True
@@ -448,16 +434,49 @@ class MigrationService:
             f"Verified https://github.com/{context.destination_owner}/{name}"
         )
 
+    def _checkout_source(
+        self,
+        name: str,
+        metadata: dict[str, Any],
+        source_url: str,
+        context: _CopyContext,
+        archive: zipfile.ZipFile | None,
+    ) -> None:
+        self.state.progress("checking-out", name)
+        checkout_root = (
+            context.working_copies_root
+            or context.temporary_root / "working-copies"
+        )
+        checkout_root.mkdir(parents=True, exist_ok=True)
+        checkout = checkout_root / name
+        default_branch = metadata.get("default_branch")
+        clone_arguments = ["clone", "--recurse-submodules", "--single-branch"]
+        if default_branch:
+            clone_arguments.extend(["--branch", default_branch])
+        clone_arguments.extend([source_url, str(checkout)])
+        self.git.run(clone_arguments, token=context.source_token)
+        if context.working_copies_root:
+            self.state.log(
+                f"Working copy saved from {default_branch or 'the default branch'}: "
+                f"{checkout}"
+            )
+        if archive:
+            self.state.progress("archiving", name)
+            self.state.log(f"Adding checked-out source for {name} to the ZIP")
+            self._add_working_copy_to_archive(archive, checkout, name)
+
     @staticmethod
-    def _add_mirror_to_archive(
+    def _add_working_copy_to_archive(
         archive: zipfile.ZipFile,
-        mirror: Path,
+        checkout: Path,
         name: str,
     ) -> None:
-        archive_root = Path(f"{name}.git")
-        for path in sorted(mirror.rglob("*")):
+        archive_root = Path(name)
+        for path in sorted(checkout.rglob("*")):
             if path.is_file() and not path.is_symlink():
-                relative = path.relative_to(mirror)
+                relative = path.relative_to(checkout)
+                if ".git" in relative.parts:
+                    continue
                 archive_name = PurePosixPath(
                     str(archive_root),
                     *relative.parts,

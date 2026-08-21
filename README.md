@@ -30,7 +30,7 @@ optional local ZIP archives.
 - Refuses to overwrite an existing destination repository
 - Verifies every destination branch and tag after copying
 - Lets you choose the folder used for temporary repository mirrors
-- Can keep all copied bare mirrors and fetched LFS objects in one local ZIP
+- Can keep checked-out source files from every default branch in one local ZIP
 - Can keep normal source-code working copies checked out from each repository's
   default branch
 - Keeps tokens out of command arguments, Git remotes, logs, and browser output
@@ -124,7 +124,7 @@ See [Token permissions](docs/TOKEN_PERMISSIONS.md) for details.
    - **Copy every accessible source repository**
    - **Save tokens to local `.env`**
    - **Preflight only**
-   - **Keep a local ZIP archive**
+   - **Keep a source-code ZIP**
    - **Keep working copies** (actual files from each source default branch)
    - **Working folder** (type a path or use **Browse…**)
 4. Select **Validate & start**.
@@ -134,8 +134,9 @@ The UI never returns saved token values to the browser. Password fields are
 cleared after the job begins. When a working folder is selected, RepoShuttle
 creates its temporary bare clones there and removes them after the run. If the
 ZIP option is enabled, one timestamped `reposhuttle-*.zip` remains in that
-folder. The archive contains restorable bare mirrors, including fetched Git LFS
-objects. If **Keep working copies** is enabled, a timestamped
+folder. It contains the actual checked-out source files from each repository's
+default branch and excludes `.git` internals. Git LFS files are materialized by
+the normal checkout. If **Keep working copies** is enabled, a timestamped
 `reposhuttle-*-working-copies-*` folder remains with one normal checkout per
 repository. Each checkout uses the source repository's configured default
 branch, including `main`, `master`, or a custom branch name.

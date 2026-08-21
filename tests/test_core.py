@@ -305,7 +305,7 @@ class MigrationServiceTests(unittest.TestCase):
         destination_api.repository_exists.assert_not_called()
         destination_api.create_repository.assert_not_called()
 
-    def test_chosen_working_directory_keeps_complete_mirrors_in_one_zip(self):
+    def test_local_zip_contains_checked_out_source_without_git_internals(self):
         source_api = mock.Mock()
         source_api.authenticated_user.return_value = "SourceUser"
         source_api.repository.return_value = {
@@ -320,11 +320,21 @@ class MigrationServiceTests(unittest.TestCase):
 
         def git_result(arguments, **kwargs):
             if arguments[0] == "clone":
-                mirror = Path(arguments[-1])
-                (mirror / "objects" / "pack").mkdir(parents=True)
-                (mirror / "objects" / "pack" / "copy.pack").write_bytes(b"history")
-                (mirror / "lfs" / "objects").mkdir(parents=True)
-                (mirror / "lfs" / "objects" / "asset").write_bytes(b"large file")
+                clone = Path(arguments[-1])
+                if "--bare" in arguments:
+                    (clone / "objects" / "pack").mkdir(parents=True)
+                    (clone / "objects" / "pack" / "copy.pack").write_bytes(
+                        b"history"
+                    )
+                    (clone / "lfs" / "objects").mkdir(parents=True)
+                    (clone / "lfs" / "objects" / "asset").write_bytes(
+                        b"large file"
+                    )
+                else:
+                    clone.mkdir(parents=True)
+                    (clone / "README.md").write_text("actual source code")
+                    (clone / ".git").mkdir()
+                    (clone / ".git" / "config").write_text("git internals")
             if arguments[0] == "show-ref":
                 return mock.Mock(returncode=0, stdout="")
             if arguments[0] == "for-each-ref":
@@ -357,13 +367,12 @@ class MigrationServiceTests(unittest.TestCase):
             archives = list(work_root.glob("*.zip"))
             self.assertEqual(len(archives), 1)
             with zipfile.ZipFile(archives[0]) as archive:
-                self.assertIn(
-                    "project.git/objects/pack/copy.pack",
-                    archive.namelist(),
+                self.assertIn("project/README.md", archive.namelist())
+                self.assertFalse(
+                    any(name.startswith("project/.git/") for name in archive.namelist())
                 )
-                self.assertIn(
-                    "project.git/lfs/objects/asset",
-                    archive.namelist(),
+                self.assertFalse(
+                    any(name.startswith("project.git/") for name in archive.namelist())
                 )
             self.assertFalse(list(work_root.glob("reposhuttle-work-*")))
             self.assertFalse(list(work_root.glob("*.partial")))
@@ -419,6 +428,8 @@ class MigrationServiceTests(unittest.TestCase):
             runner.run.assert_any_call(
                 [
                     "clone",
+                    "--recurse-submodules",
+                    "--single-branch",
                     "--branch",
                     "main",
                     "https://github.com/SourceUser/project.git",

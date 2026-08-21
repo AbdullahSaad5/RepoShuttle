@@ -12,8 +12,8 @@ All notable changes follow the principles of Keep a Changelog.
 - Modular Python package with separate migration, GitHub, Git, configuration,
   CLI, web, and UI asset modules
 - Selectable working folders for temporary repository mirrors
-- Optional local ZIP archives containing bare Git mirrors and fetched LFS
-  objects
+- Optional local ZIP archives containing checked-out source files from each
+  repository's default branch, without `.git` internals
 - Optional normal working copies checked out from every source repository's
   default branch
 
@@ -26,6 +26,8 @@ All notable changes follow the principles of Keep a Changelog.
 
 ### Fixed
 
+- Local ZIP archives now contain browsable source code instead of bare Git
+  database internals
 - Destination repository creation now explains the token permissions required
   when GitHub masks insufficient access as `404 Not Found`
 - macOS Bash 3.2 crash when the launcher starts without forwarded arguments

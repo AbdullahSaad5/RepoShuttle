@@ -66,7 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--keep-local-zip",
         action="store_true",
-        help="keep all copied bare mirrors in one ZIP archive",
+        help="keep checked-out source files in one ZIP archive",
     )
     parser.add_argument(
         "--keep-working-copies",
